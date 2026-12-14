@@ -17,7 +17,7 @@ Details in [docs/tech-stack.md](docs/tech-stack.md).
 apps/mobile       Expo app
 apps/api          Express API
 packages/shared   zod schemas and types
-docs/             requirements, tech stack, standards, design, progress
+docs/             plan, requirements, database, tech stack, standards, design, progress
 ```
 
 ## Getting started
@@ -31,6 +31,18 @@ npm install
 1. Create a free project at supabase.com.
 2. Open **Connect** and copy the **Session pooler** connection string (the direct connection only works over IPv6).
 3. Copy `apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL` to that string, with your database password filled in.
+4. Create the tables and load the demo data:
+   ```bash
+   npm run db:migrate   # applies apps/api/src/db/migrations
+   npm run db:seed      # wipes the data and loads the demo data (refuses in production)
+   ```
+   After changing a table in `apps/api/src/db/schema/`, run `npm run db:generate` to write a new migration.
+5. Movies come from TMDB. Put the **API Read Access Token** in `apps/api/.env` as `TMDB_API_KEY`, then load them and re-seed so the shows use real movies:
+   ```bash
+   npm run movies:sync
+   npm run db:seed
+   ```
+   The API also syncs every day at 04:00 India time, and on start-up when the last sync is more than 12 hours old (`MOVIE_SYNC_ON_START=false` turns that off).
 
 ### 2. API
 ```bash

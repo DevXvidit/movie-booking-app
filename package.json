@@ -13,7 +13,11 @@
     "mobile": "npm run start -w @movie-booking/mobile",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "db:generate": "npm run db:generate -w @movie-booking/api",
+    "db:migrate": "npm run db:migrate -w @movie-booking/api",
+    "db:seed": "npm run db:seed -w @movie-booking/api",
+    "movies:sync": "npm run movies:sync -w @movie-booking/api"
   },
   "overrides": {
     "react": "19.3.0"

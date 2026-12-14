@@ -5,9 +5,11 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a Postgres connection string'),
+  TMDB_API_KEY: z.string().min(20, 'must be the TMDB API Read Access Token'),
+  MOVIE_SYNC_ON_START: z.stringbool().default(true),
 });
 
-export type Env = z.infer<typeof envSchema>;
+type Env = z.infer<typeof envSchema>;
 
 function loadEnv(): Env {
   const result = envSchema.safeParse(process.env);

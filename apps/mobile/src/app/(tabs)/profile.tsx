@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { Screen } from '@/components/ui/screen';
+import { AboutCard } from '@/features/about/components/about-card';
 import { ServerStatusCard } from '@/features/server-status/components/server-status-card';
 
 export default function ProfileScreen() {
@@ -9,6 +10,7 @@ export default function ProfileScreen() {
   return (
     <Screen title={t('tabs.profile')}>
       <ServerStatusCard />
+      <AboutCard />
     </Screen>
   );
 }

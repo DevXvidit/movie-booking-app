@@ -11,6 +11,8 @@ export type ThemeColors = {
   onPrimary: string;
   success: string;
   danger: string;
+  scrim: string;
+  onScrim: string;
 };
 
 export const Colors: Record<ColorScheme, ThemeColors> = {
@@ -25,6 +27,8 @@ export const Colors: Record<ColorScheme, ThemeColors> = {
     onPrimary: '#FFFFFF',
     success: '#2EAA6B',
     danger: '#E0443E',
+    scrim: 'rgba(0, 0, 0, 0.45)',
+    onScrim: '#FFFFFF',
   },
   dark: {
     background: '#0E0E10',
@@ -37,6 +41,8 @@ export const Colors: Record<ColorScheme, ThemeColors> = {
     onPrimary: '#FFFFFF',
     success: '#3CC27D',
     danger: '#F0605A',
+    scrim: 'rgba(0, 0, 0, 0.55)',
+    onScrim: '#FFFFFF',
   },
 };
 
