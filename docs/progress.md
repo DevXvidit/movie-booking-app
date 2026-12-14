@@ -4,29 +4,33 @@
 Same as the habit tracker: plan in the docs first, then build every feature with a plain, working UI, and do the reference-style UI at the end. Before the UI step starts, the user decides which reference ideas we build.
 
 ## Start here (handoff for the next session)
-**Where we are:** step 0 (setup) is done. The repo is a monorepo: `apps/mobile` (Expo SDK 58, tabs Movies / Tickets / Profile with placeholders, Profile shows the server status), `apps/api` (Express 5 with `GET /health`, which checks the database) and `packages/shared` (zod schemas). Typecheck, lint and tests pass. The Supabase project is not created yet.
+**Where we are:** steps 1 and 2 are done. Supabase has 60 real movies from TMDB, and the seed schedules shows for the 8 most popular released ones. The API serves `GET /movies?status=now_showing|coming_soon` and `GET /movies/:id`. The app has the Movies tab (Now showing / Coming soon) and a movie details screen, plus the TMDB credit on Profile. The app has not been run on a device since step 2: it needs a new dev build because `expo-image` and `expo-web-browser` are native modules.
 
-**Next:** the user creates the Supabase project and puts its **session pooler** connection string in `apps/api/.env` (see `README.md`). Then step 1: database schema and seed data.
+**Next:** the user rebuilds and checks the Movies screens on Android. Then step 3: showtimes (city → date → cinema → times).
 
-## Roadmap
-| # | Step | Needs decided first |
-|---|---|---|
-| 0 | ✅ Setup: monorepo, Expo app shell, Express API, shared package, health check | |
-| 1 | Database: Drizzle Kit, tables for cinemas, screens, seat layouts, movies, showtimes, showtime seats; seed data for 2–3 cinemas | Supabase project |
-| 2 | Movies: TMDB sync job, `GET /movies`, now showing / coming soon list, movie details | TMDB key |
-| 3 | Showtimes: pick city/cinema, date and time | |
-| 4 | Login: Better Auth (email code, Google, Apple), profile, admin role | |
-| 5 | Seat map and seat holds: hold/release in one transaction, 8-minute expiry job, live updates over Socket.IO | |
-| 6 | Checkout: payment in test mode, webhook confirms the booking | Stripe or Razorpay |
-| 7 | Tickets: my tickets, QR code, cancel before the cutoff with a test refund | |
-| 8 | Notifications: push on confirmation, local reminder before the show | |
-| 9 | Admin: showtimes and prices, scan tickets, the day's sales | |
-| 10 | Waitlist for sold-out shows | |
-| 11 | Deploy: API production build and hosting (Render or Railway), app builds | Hosting |
-| 12 | UI pass from the references, app name, icon and splash | App name, references |
+## Roadmap (5 days, see `plan.md`)
+| # | Day | Step | Needs first |
+|---|---|---|---|
+| 0 | | ✅ Setup: monorepo, Expo app shell, Express API, shared package, health check | |
+| 1 | 1 | ✅ Database: Drizzle Kit, the tables in `database.md`, seed data | |
+| 2 | 1 | ✅ Movies: TMDB sync job, `GET /movies`, now showing / coming soon, movie details | |
+| 3 | 2 | Showtimes: pick city, date, cinema and time | |
+| 4 | 2 | Login: Better Auth with an email code, profile, roles | Resend key (optional at first) |
+| 5 | 3 | Seat map and seat holds: hold/release in one transaction, 8-minute expiry job, live updates over Socket.IO | |
+| 6 | 4 | Checkout: Stripe test payment, webhook confirms the booking | Stripe test keys |
+| 7 | 4 | Tickets: my tickets, QR code, cancel before the cutoff with a test refund, local reminder | |
+| 8 | 5 | Partners and admin: register a cinema, approval, screens from templates, showtimes and prices, invite staff, scan tickets, today's sales | |
+| 9 | 5 | Deploy: API on Render or Railway, Android APK, test the whole flow | Hosting account |
+| Later | | Google and Apple sign-in, push on confirmation, layout editor, sales charts, waitlist, Hindi, UI pass from the references, app name, icon and splash | |
 
 ## Log
 - 2026-12-11: Project folder created. Copied the working setup from the habit tracker (skills, `.gitignore`, VS Code settings) and drafted `CLAUDE.md`, requirements (open questions), tech stack (app side carried over, backend open), standards and design.
 - 2026-12-14: Decided to build a movie ticket booking app. Rewrote `requirements.md` for movies (scope, data, seat hold rules) with proposed answers. Drafted the full `tech-stack.md`.
 - 2026-12-14: Backend changed to our own Node + Express API with Postgres hosted on Supabase (only its database is used). MongoDB was considered and turned down: bookings need transactions, row locks and linked data. Queue decision: the row lock gives first come, first served per seat; a waitlist is "later" and a virtual waiting room is out. Requirements, tech stack and standards approved.
 - 2026-12-14: Step 0 done. Monorepo with npm workspaces. `apps/mobile` from the SDK 58 default template, stripped of examples and web; theme, `AppText`, `Screen`, `Card`, `Skeleton`, state views, i18n (English), TanStack Query, tab bar. `apps/api`: Express 5, helmet, rate limit, pino, zod-checked env, Drizzle + postgres.js client, error handler with a shared error body, `GET /health` (200 ok / 503 degraded), 3 Vitest + Supertest tests. Root `overrides` pins `react` to 19.3.0 because npm installed a second copy (19.3.1) and `expo-doctor` failed; after a clean install all 20 doctor checks pass. npm 11 blocked the install scripts of `esbuild` and `fsevents`; both work without them.
+- 2026-12-14: Changed to a marketplace like BookMyShow: cinema companies (partners) register and a platform admin approves them and each cinema. Drafted the full database design in `docs/database.md` (roles, onboarding, time zones, tables, rules the database enforces, seed data, open questions) and updated requirements, tech stack and the roadmap.
+- 2026-12-14: Approved the build plan (`plan.md`): the full marketplace flow, a 5-day schedule and what is left for later. Database questions decided with the proposed answers. Roadmap reordered to fit 5 days.
+- 2026-12-14: Step 1 code written. Shared enums and the seat layout template schema in `packages/shared`. 20 Drizzle tables in `apps/api/src/db/schema/` (`casing: snake_case`), migration `0000_init` plus a custom `0001_showtime_no_overlap` (btree_gist exclusion constraint). `npm run db:migrate` uses Drizzle's migrator (no drizzle-kit needed on the host); `db:generate` writes migrations; `db:seed` wipes and reloads demo data in one transaction. Pure helpers with tests: `lib/time.ts` (cinema local time ↔ UTC, day ranges; `IST`-style names refused) and `features/screens/layout.ts` (seats from a template). Added `drizzle-kit`, `date-fns`, `@date-fns/tz` to the API. Checked on PGlite: migrations apply, the seed loads 182 showtimes and 24,232 seats, and the database blocks an overlapping show, a screen from another cinema, a held seat with no hold, a duplicate seat and a second active hold. (PGlite's socket server crashes on enum parameters, so that test ran in process; real Postgres is not affected.)
+- 2026-12-14: Step 1 done on Supabase. The project is in `eu-west-2` (London), not Mumbai; the pooler host is `aws-1-eu-west-2.pooler.supabase.com`. `db:migrate` applied both migrations; `db:seed` loaded 6 users, 3 partners, 7 screens, 6 movies, 168 showtimes and 22,368 seats in about 30 seconds. Checked in the database: 20 tables, an overlapping show is refused by `showtimes_no_overlap`, and Supabase's `anon` and `authenticated` roles have no access to our tables.
+- 2026-12-15: The TMDB website is blocked on the user's network (DNS and connection), but `api.themoviedb.org` and `image.tmdb.org` work, so the app and the sync need no VPN. The key was created with Cloudflare WARP.
+- 2026-12-15: Step 2 done. API: TMDB client (`discover` for India in a date window, then details with credits, videos and release dates in one call), pure mapping (Indian certificate and release date, best trailer, top 10 cast), `syncMovies` upserting movies and genres in one transaction, a `node-cron` job (daily 04:00 India time, and on start-up when the last sync is over 12 hours old), `npm run movies:sync`, `GET /movies` and `GET /movies/:id` with zod-checked query and params. New `movies.popularity` column (migration `0002`). The seed now keeps synced movies and skips a slot when a long movie would overlap the next one. Found while testing on Supabase: Drizzle doesn't name the table for columns in a single-table select, so `${movies.id}` inside a subquery pointed at the wrong table; the subqueries now use aliases (rule added to `standards.md`). 36 API tests. App: `expo-image` and `expo-web-browser` added with `npx expo install` (`expo-doctor` 19/20; the last check needs `exp.host`, which this network can't reach). Movies tab with Now showing / Coming soon, a 2-column poster grid, skeletons, empty and error states and pull to refresh; movie details with backdrop, poster, certificate, language, runtime, genres, release status, trailer button, overview and cast; TMDB credit on Profile; `openScreen` helper. The Android bundle builds with `expo export`. No app tests yet (jest-expo is still undecided).

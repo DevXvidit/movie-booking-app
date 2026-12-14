@@ -56,6 +56,7 @@ API rules:
 - Every request body, query and param is validated with a zod schema before the service runs.
 - Things a route depends on from outside (database checks, payment client) are passed into `createApp`, so tests can swap them for fakes.
 - Tests use Vitest + Supertest against `createApp`.
+- In a raw `sql` subquery, give the inner tables short aliases and name the outer column in full (`"movies"."id"`). Drizzle writes the columns of a single-table select without the table name, so `${movies.id}` inside a subquery can silently point at an inner table's `id`.
 
 App rules:
 - Only `features/*/api.ts` talks to the backend. Screens and components never call it directly.

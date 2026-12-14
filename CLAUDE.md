@@ -5,6 +5,8 @@ Read these before writing any code. They are the source of truth for every sessi
 - @docs/requirements.md: what the app does and its screens
 - @docs/tech-stack.md: the libraries we use and the ones we don't
 - @docs/standards.md: folder structure, naming, and coding rules
+- @docs/plan.md: the approved product flow, the 5-day schedule and what is out of scope
+- @docs/database.md: tables, roles, time zones and the rules the database enforces
 - @docs/design.md: look and feel, based on the reference screenshots in `ref/`
 - @docs/progress.md: roadmap, decisions log, and where we are
 

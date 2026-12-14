@@ -4,8 +4,8 @@
 
 ## Product choices this stack assumes
 These are the proposed answers in `requirements.md`. If one changes, the matching rows here change too.
-- A mobile app for iOS and Android. The admin side (cinema staff) is inside the same app, behind an admin role.
-- One cinema brand with several cinemas (a chain), not a marketplace of many brands.
+- A mobile app for iOS and Android. The partner side (cinema staff) and the platform admin side are inside the same app, behind roles.
+- A marketplace: cinema companies register and are approved by a platform admin (decided 2026-12-14).
 - Users can browse without logging in. Login is needed at checkout.
 - Payment happens in the app, in **test mode** (no real money).
 - A push notification confirms the booking, and a local reminder goes off before the show.
