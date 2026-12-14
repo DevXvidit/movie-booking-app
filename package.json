@@ -1,0 +1,21 @@
+{
+  "name": "movie-booking-app",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "api": "npm run dev -w @movie-booking/api",
+    "mobile": "npm run start -w @movie-booking/mobile",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "overrides": {
+    "react": "19.3.0"
+  }
+}

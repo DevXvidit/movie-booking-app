@@ -1,0 +1,62 @@
+# Movie Booking App
+
+A movie ticket booking app: browse movies, pick a cinema and showtime, choose seats on a live seat map, pay (test mode) and get a QR ticket. Cinema staff manage showtimes and scan tickets in the same app.
+
+> Work in progress. See [docs/progress.md](docs/progress.md) for the roadmap.
+
+## Stack
+- **App:** Expo (React Native), TypeScript, Expo Router, TanStack Query, Zustand, Reanimated
+- **API:** Node + Express 5, TypeScript, Drizzle ORM, zod, Socket.IO (seat map)
+- **Database:** PostgreSQL (hosted on Supabase)
+- **Shared:** zod schemas used by both the app and the API
+
+Details in [docs/tech-stack.md](docs/tech-stack.md).
+
+## Repo layout
+```
+apps/mobile       Expo app
+apps/api          Express API
+packages/shared   zod schemas and types
+docs/             requirements, tech stack, standards, design, progress
+```
+
+## Getting started
+Requires Node 24+.
+
+```bash
+npm install
+```
+
+### 1. Database (Supabase)
+1. Create a free project at supabase.com.
+2. Open **Connect** and copy the **Session pooler** connection string (the direct connection only works over IPv6).
+3. Copy `apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL` to that string, with your database password filled in.
+
+### 2. API
+```bash
+npm run api
+```
+Check http://localhost:4000/health: `"database": "up"` means the connection works.
+
+### 3. App
+Copy `apps/mobile/.env.example` to `apps/mobile/.env`. Set `EXPO_PUBLIC_API_URL` to where the phone can reach the API:
+
+| Running on | `EXPO_PUBLIC_API_URL` |
+|---|---|
+| iOS simulator | `http://localhost:4000` |
+| Android emulator | `http://10.0.2.2:4000` |
+| A real phone | `http://<your computer's LAN IP>:4000` |
+
+Then build and run a development build:
+```bash
+cd apps/mobile
+npx expo run:ios       # or: npx expo run:android
+```
+The **Profile** tab shows whether the app can reach the API and the database.
+
+## Checks
+```bash
+npm run typecheck
+npm run lint
+npm test
+```

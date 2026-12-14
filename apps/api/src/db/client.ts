@@ -1,0 +1,12 @@
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+
+import { env } from '@/config/env';
+
+const queryClient = postgres(env.DATABASE_URL, { prepare: false, connect_timeout: 5 });
+
+export const db = drizzle({ client: queryClient });
+
+export async function closeDatabase() {
+  await queryClient.end({ timeout: 5 });
+}
