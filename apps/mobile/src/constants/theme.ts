@@ -13,6 +13,9 @@ export type ThemeColors = {
   danger: string;
   scrim: string;
   onScrim: string;
+  seatRegular: string;
+  seatPremium: string;
+  seatRecliner: string;
 };
 
 export const Colors: Record<ColorScheme, ThemeColors> = {
@@ -29,6 +32,9 @@ export const Colors: Record<ColorScheme, ThemeColors> = {
     danger: '#E0443E',
     scrim: 'rgba(0, 0, 0, 0.45)',
     onScrim: '#FFFFFF',
+    seatRegular: '#8A8A93',
+    seatPremium: '#B7791F',
+    seatRecliner: '#7C4DDB',
   },
   dark: {
     background: '#0E0E10',
@@ -43,6 +49,9 @@ export const Colors: Record<ColorScheme, ThemeColors> = {
     danger: '#F0605A',
     scrim: 'rgba(0, 0, 0, 0.55)',
     onScrim: '#FFFFFF',
+    seatRegular: '#7A7A84',
+    seatPremium: '#E0A83C',
+    seatRecliner: '#A98BF5',
   },
 };
 

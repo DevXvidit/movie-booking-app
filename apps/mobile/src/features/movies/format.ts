@@ -9,7 +9,7 @@ function isKnownLanguage(code: string): code is LanguageCode {
   return code in en.languages;
 }
 
-function languageName(code: string, t: TFunction): string {
+export function languageName(code: string, t: TFunction): string {
   return isKnownLanguage(code) ? t(`languages.${code}`) : code.toUpperCase();
 }
 

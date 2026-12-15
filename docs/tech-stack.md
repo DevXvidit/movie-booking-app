@@ -2,6 +2,9 @@
 
 **Status: approved 2026-12-14.** Backend: **our own Node + Express API** with a **Postgres database hosted on Supabase** (we use only Supabase's database and dashboard, not its Auth, Realtime or functions). The app side is carried over from the habit tracker. Rows marked **(decide)** are still open; they don't block the work before them in the roadmap. To add or swap something, update this file first.
 
+## Cost rule (decided 2026-12-15)
+This is a test and portfolio app with no real users, so **everything must be free**: open-source libraries, free tiers and test modes only. Never pick something that needs a paid plan or a paid account; if a free option has a limit, write the limit down here.
+
 ## Product choices this stack assumes
 These are the proposed answers in `requirements.md`. If one changes, the matching rows here change too.
 - A mobile app for iOS and Android. The partner side (cinema staff) and the platform admin side are inside the same app, behind roles.
@@ -25,7 +28,7 @@ One repo with **npm workspaces**: `apps/mobile` (Expo app), `apps/api` (Express 
 | Forms | **react-hook-form** + **zod** | Login, checkout details, admin forms (showtimes, prices). Schemas come from `packages/shared` |
 | Dates | **date-fns** v4 + **@date-fns/tz** | Showtimes are stored in UTC and shown in the cinema's time zone |
 | Images | **expo-image** | Posters and backdrops with caching and blur placeholders |
-| Seat map | **react-native-svg** or plain Views (picked when we build the seat map) + **react-native-gesture-handler** + **Reanimated** | Pinch to zoom, pan, tap to select |
+| Seat map | Plain Views in a sideways scroll view | Tap to select. Pinch to zoom (**react-native-gesture-handler** + **Reanimated**) is left for the UI pass |
 | Animations | **react-native-reanimated** | Seat selection, the ticket reveal, screen transitions |
 | Haptics | **expo-haptics** | Seat tap, booking success |
 | Ticket QR | **react-native-qrcode-svg** | The QR holds the ticket code; the server checks it at the door |
@@ -44,17 +47,17 @@ One repo with **npm workspaces**: `apps/mobile` (Expo app), `apps/api` (Express 
 | Framework | **Express 5** | Routes, then services, then the database |
 | Database | **PostgreSQL hosted on Supabase** + **Drizzle ORM** + **postgres** (postgres.js driver) | Row locks and transactions make "no double booking" simple. Connect with Supabase's **session pooler** string (the direct one is IPv6 only). Free projects pause after 7 days without use: restore from the dashboard before a demo |
 | Validation | **zod** (schemas from `packages/shared`) | Every request body, query and param is validated in middleware |
-| Login | **Better Auth** (decide; alternative: our own JWT + refresh tokens) | Email one-time code, Google and Apple sign-in, sessions, roles. Has an Expo client |
+| Login | **Better Auth** (MIT) | Email one-time code and sessions; Google sign-in can be added later. Called from our own `/auth` routes, so its HTTP handler isn't exposed and the app needs no auth library |
 | Live seat map | **Socket.IO** | One room per showtime; the server broadcasts held, released and booked seats |
 | Booking logic | Database transactions in `services/` | Hold seats, release, confirm after payment, cancel, check in. Two people can never get the same seat |
 | Background jobs | **node-cron** | Release expired holds, mark past bookings as done, send reminders, sync movies from TMDB. Move to BullMQ + Redis only if needed |
 | Payments | **stripe** (Node SDK) | Creates the payment and has a webhook route that confirms the booking |
-| Push | **expo-server-sdk** | Sends "booking confirmed" through the Expo push service |
-| Emails | **Resend** | Login codes (and maybe tickets later) |
+| Push | **expo-server-sdk** | Later, not in the 5 days. Sends "booking confirmed" through the Expo push service |
+| Emails | **Resend** | Optional. Until there is a key, login codes are printed in the API log. Without our own domain, the free plan only sends to the account owner's email |
 | Security | **helmet**, **express-rate-limit** | Stricter rate limits on login and seat holds. No `cors`: the only client is the mobile app, and CORS applies to browsers only |
 | Logs | **pino** + **pino-http** | Turned off in tests |
 | Config | **zod**-checked environment variables | The server refuses to start if one is missing |
-| Hosting | **Render** or **Railway** (decide) | Needs a server that stays on (because of sockets), so not Vercel. Free tiers go to sleep, which looks bad in a live demo; the paid tier is about $7/month |
+| Hosting | **Render** or **Railway** (decide) | Needs a server that stays on (because of sockets), so not Vercel. Free tier only (see the cost rule). It goes to sleep when unused, so open the API a minute before a demo |
 
 ## 3. Outside services
 | Concern | Choice | Notes |

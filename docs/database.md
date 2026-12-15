@@ -83,7 +83,7 @@ Shared conventions:
 | `platform_role` | enum `customer`, `platform_admin` | Default `customer` |
 | `phone` | text, null | Optional |
 
-Better Auth also makes `sessions`, `accounts` and `verifications`. We don't design those ourselves.
+Better Auth also needs `sessions` (one row per logged-in phone, 30 days), `accounts` (for Google sign-in later) and `verifications` (hashed login codes, 5 minutes). Their columns are fixed by the library; they are in `schema/auth.ts`.
 
 **`push_tokens`**: one row per phone, since a user can have more than one.
 | Column | Type | Notes |
@@ -232,7 +232,7 @@ The layout of a screen that has future showtimes can't be changed. That keeps so
 | | | **One active hold per user per show** (partial unique index) |
 | | | Index on `expires_at` for active holds, used by the expiry job |
 
-How a hold works (all in one transaction): `SELECT … FOR UPDATE` on the wanted `showtime_seats`. If any of them isn't `available`, stop with "seat just taken". Otherwise create the hold and mark the seats `held`. The first request gets the row lock and wins; the others wait a moment and then see `held`.
+How a hold works (all in one transaction): `SELECT … FOR UPDATE` on the wanted `showtime_seats`. If any of them isn't `available`, stop with "seat just taken". Otherwise create the hold and mark the seats `held`. The first request gets the row lock and wins; the others wait a moment and then see `held`. Seats are always locked in `seat_id` order so two requests can't deadlock, and an advisory lock per user and show puts one person's double taps in line. Holding again for the same show replaces the old hold; if the new seats aren't free, the old hold stays. A job frees expired holds every 5 seconds.
 
 ### 5.6 Bookings, tickets and payments
 

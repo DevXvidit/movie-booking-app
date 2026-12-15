@@ -32,7 +32,7 @@ export function MoviesBrowser() {
           message={status === 'now_showing' ? t('movies.emptyNowShowingMessage') : t('movies.emptyComingSoonMessage')}
         />
       ) : (
-        <MovieGrid movies={data} status={status} />
+        <MovieGrid key={status} movies={data} status={status} />
       )}
     </Screen>
   );

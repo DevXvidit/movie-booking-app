@@ -9,6 +9,7 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
+      BETTER_AUTH_SECRET: 'test-secret-not-used-anywhere-else',
       TMDB_API_KEY: 'test-token-not-used-in-tests',
       MOVIE_SYNC_ON_START: 'false',
     },

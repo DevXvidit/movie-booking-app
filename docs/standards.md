@@ -71,7 +71,7 @@ App rules:
 - Colors only from `useTheme()`; sizes from `Spacing`, `Radius`, `Typography` in `constants/theme.ts`. No hard-coded hex values in screens.
 - Confirmations use the app's own dialog, not the system `Alert`. Bottom sheets use the app's own `Sheet`.
 - Never open a dialog while a sheet is closing (on iOS it freezes the screen); do that work in the sheet's `onClose`.
-- Motion uses Reanimated, animates only `transform` and `opacity`, takes curves and durations from `constants/motion.ts`, and has a reduced-motion fallback.
+- Motion uses Reanimated, animates only `transform` and `opacity`, takes curves and durations from `constants/motion.ts`, and has a reduced-motion fallback. A custom curve in a Reanimated CSS transition or animation is written with `cubicBezier(…)` from Reanimated: the string `'cubic-bezier(…)'` type-checks but throws on the device.
 - Code that no screen uses is deleted, not kept hidden.
 
 ## 3. Naming

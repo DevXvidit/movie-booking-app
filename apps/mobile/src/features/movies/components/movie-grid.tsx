@@ -7,12 +7,10 @@ import { MovieCard } from '@/features/movies/components/movie-card';
 
 const COLUMNS = 2;
 
-function rows<T>(items: T[]): (T | null)[][] {
-  const result: (T | null)[][] = [];
+function rows<T>(items: T[]): { item: T; index: number }[][] {
+  const result: { item: T; index: number }[][] = [];
   for (let start = 0; start < items.length; start += COLUMNS) {
-    const row: (T | null)[] = items.slice(start, start + COLUMNS);
-    while (row.length < COLUMNS) row.push(null);
-    result.push(row);
+    result.push(items.slice(start, start + COLUMNS).map((item, offset) => ({ item, index: start + offset })));
   }
   return result;
 }
@@ -21,10 +19,11 @@ export function MovieGrid({ movies, status }: { movies: MovieSummary[]; status: 
   return (
     <View style={styles.grid}>
       {rows(movies).map((row) => (
-        <View key={row.map((movie) => movie?.id ?? 'empty').join()} style={styles.row}>
-          {row.map((movie, index) =>
-            movie ? <MovieCard key={movie.id} movie={movie} status={status} /> : <View key={index} style={styles.cell} />,
-          )}
+        <View key={row.map(({ item }) => item.id).join()} style={styles.row}>
+          {row.map(({ item, index }) => (
+            <MovieCard key={item.id} movie={item} status={status} index={index} />
+          ))}
+          {row.length < COLUMNS ? <View style={styles.cell} /> : null}
         </View>
       ))}
     </View>

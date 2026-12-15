@@ -5,6 +5,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a Postgres connection string'),
+  BETTER_AUTH_SECRET: z.string().min(32, 'must be at least 32 random characters'),
   TMDB_API_KEY: z.string().min(20, 'must be the TMDB API Read Access Token'),
   MOVIE_SYNC_ON_START: z.stringbool().default(true),
 });

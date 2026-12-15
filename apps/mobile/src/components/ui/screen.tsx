@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { RefreshControl, StyleSheet } from 'react-native';
+import Animated, { type ScrollHandlerProcessed } from 'react-native-reanimated';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/app-text';
@@ -12,20 +13,35 @@ type ScreenProps = {
   bleed?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
+  onScroll?: ScrollHandlerProcessed<Record<string, unknown>>;
+  overlay?: ReactNode;
   children: ReactNode;
 };
 
-export function Screen({ title, edges = ['top'], bleed = false, refreshing = false, onRefresh, children }: ScreenProps) {
+export function Screen({
+  title,
+  edges = ['top'],
+  bleed = false,
+  refreshing = false,
+  onRefresh,
+  onScroll,
+  overlay,
+  children,
+}: ScreenProps) {
   const { colors } = useTheme();
 
   return (
     <SafeAreaView edges={edges} style={[styles.root, { backgroundColor: colors.background }]}>
-      <ScrollView
+      <Animated.ScrollView
         contentContainerStyle={[styles.content, !bleed && styles.padded]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         refreshControl={
-          onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textMuted} /> : undefined
+          onRefresh ? (
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textMuted} />
+          ) : undefined
         }>
         {title ? (
           <AppText variant="title" accessibilityRole="header" style={styles.title}>
@@ -33,7 +49,8 @@ export function Screen({ title, edges = ['top'], bleed = false, refreshing = fal
           </AppText>
         ) : null}
         {children}
-      </ScrollView>
+      </Animated.ScrollView>
+      {overlay}
     </SafeAreaView>
   );
 }
