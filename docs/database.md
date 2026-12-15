@@ -280,7 +280,7 @@ How a hold works (all in one transaction): `SELECT … FOR UPDATE` on the wanted
 | `booking_id` | → bookings | |
 | `kind` | enum `charge`, `refund` | |
 | `provider` | enum `stripe`, `razorpay` | |
-| `provider_ref` | text, **unique** | The provider's payment or refund ID |
+| `provider_ref` | text, **unique** | For a charge: the order ID while it is pending, then the payment ID. For a refund: the refund ID |
 | `amount_minor`, `currency` | | |
 | `status` | enum `pending`, `succeeded`, `failed` | |
 

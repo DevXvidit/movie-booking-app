@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -7,6 +10,9 @@ const envSchema = z.object({
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a Postgres connection string'),
   BETTER_AUTH_SECRET: z.string().min(32, 'must be at least 32 random characters'),
   TMDB_API_KEY: z.string().min(20, 'must be the TMDB API Read Access Token'),
+  RAZORPAY_KEY_ID: optional(z.string().startsWith('rzp_test_', 'must be a test key (rzp_test_…)')),
+  RAZORPAY_KEY_SECRET: optional(z.string().min(10)),
+  RAZORPAY_WEBHOOK_SECRET: optional(z.string().min(16)),
   MOVIE_SYNC_ON_START: z.stringbool().default(true),
 });
 

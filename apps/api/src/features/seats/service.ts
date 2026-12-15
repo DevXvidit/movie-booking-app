@@ -3,6 +3,7 @@ import { and, asc, eq, gt, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { Database } from '@/db/client';
 import {
+  bookings,
   cinemas,
   partners,
   screens,
@@ -12,6 +13,8 @@ import {
   showtimes,
   showtimeSeats,
 } from '@/db/schema';
+import { withConvenienceFee } from '@/features/bookings/pricing';
+import { lockSeats, type Transaction } from '@/features/seats/lock';
 import { isBookable } from '@/features/showtimes/bookable';
 import { AppError } from '@/lib/app-error';
 
@@ -25,7 +28,6 @@ export type SeatsService = {
 
 export type PublishSeats = (event: SeatsChanged) => void;
 
-type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 type Change = SeatsChanged['changes'][number];
 
 const EXPIRY_BATCH = 50;
@@ -33,22 +35,11 @@ const EXPIRY_BATCH = 50;
 const available = (seatId: string): Change => ({ seatId, availability: 'available' });
 const taken = (seatId: string): Change => ({ seatId, availability: 'taken' });
 
-function lockSeats(tx: Transaction, where: SQL | undefined) {
-  return tx
-    .select({
-      seatId: showtimeSeats.seatId,
-      status: showtimeSeats.status,
-      holdId: showtimeSeats.holdId,
-      isActive: seats.isActive,
-    })
-    .from(showtimeSeats)
-    .innerJoin(seats, eq(seats.id, showtimeSeats.seatId))
-    .where(where)
-    .orderBy(asc(showtimeSeats.seatId))
-    .for('update', { of: showtimeSeats });
-}
-
 async function freeSeats(tx: Transaction, holdId: string): Promise<string[]> {
+  await tx
+    .update(bookings)
+    .set({ status: 'expired' })
+    .where(and(eq(bookings.holdId, holdId), eq(bookings.status, 'pending_payment')));
   await lockSeats(tx, eq(showtimeSeats.holdId, holdId));
   const freed = await tx
     .update(showtimeSeats)
@@ -107,7 +98,7 @@ async function readHold(db: Database | Transaction, userId: string, showtimeId: 
     showtimeId,
     secondsLeft: first.secondsLeft,
     currency: first.currency,
-    totalMinor: rows.reduce((total, seat) => total + seat.priceMinor, 0),
+    ...withConvenienceFee(rows.reduce((total, seat) => total + seat.priceMinor, 0)),
     seats: rows.map(({ seatId, rowLabel, number, seatType, priceMinor }) => ({
       id: seatId,
       label: `${rowLabel}${number}`,

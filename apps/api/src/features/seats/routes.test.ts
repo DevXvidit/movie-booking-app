@@ -23,7 +23,9 @@ const hold: SeatHold = {
   showtimeId: SHOW_ID,
   secondsLeft: 480,
   currency: 'INR',
-  totalMinor: 20000,
+  subtotalMinor: 20000,
+  convenienceFeeMinor: 2000,
+  totalMinor: 22000,
   seats: [{ id: seatId(1), label: 'F12', seatType: 'regular', priceMinor: 20000 }],
 };
 

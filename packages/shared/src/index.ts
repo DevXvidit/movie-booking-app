@@ -6,3 +6,4 @@ export * from './movies';
 export * from './seat-layout';
 export * from './showtimes';
 export * from './seats';
+export * from './bookings';

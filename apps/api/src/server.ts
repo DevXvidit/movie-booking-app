@@ -4,13 +4,16 @@ import { closeDatabase, db } from '@/db/client';
 import { createBetterAuth } from '@/features/auth/better-auth';
 import { logLoginCode } from '@/features/auth/send-code';
 import { createAuthService } from '@/features/auth/service';
+import { createBookingsService } from '@/features/bookings/service';
 import { checkDatabase } from '@/features/health/service';
 import { createMoviesService } from '@/features/movies/service';
 import { createTmdbClient } from '@/features/movies/tmdb';
+import { createRazorpayClient } from '@/features/payments/razorpay';
 import { createSeatsService } from '@/features/seats/service';
 import { createShowtimesService } from '@/features/showtimes/service';
 import { startHoldExpiryJob } from '@/jobs/hold-expiry';
 import { startMovieSyncJob } from '@/jobs/movie-sync';
+import { startPaymentCheckJob } from '@/jobs/payment-check';
 import { logger } from '@/lib/logger';
 import { createSeatSockets } from '@/sockets/seats';
 
@@ -23,14 +26,23 @@ const betterAuth = createBetterAuth(db, {
 const seatSockets = createSeatSockets();
 const seats = createSeatsService(db, seatSockets.publish);
 
+const paymentProvider =
+  env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET
+    ? createRazorpayClient({ keyId: env.RAZORPAY_KEY_ID, keySecret: env.RAZORPAY_KEY_SECRET })
+    : null;
+const bookings = createBookingsService(db, paymentProvider, seatSockets.publish);
+
 const app = createApp({
   checkDatabase,
   auth: createAuthService(db, betterAuth),
   movies: createMoviesService(db),
   showtimes: createShowtimesService(db),
   seats,
+  bookings,
+  paymentWebhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
 });
 const holdExpiry = startHoldExpiryJob(seats);
+const paymentCheck = startPaymentCheckJob(bookings);
 const movieSync = startMovieSyncJob(db, createTmdbClient(env.TMDB_API_KEY), { runOnStart: env.MOVIE_SYNC_ON_START });
 
 const server = app.listen(env.PORT, (error) => {
@@ -43,7 +55,7 @@ const server = app.listen(env.PORT, (error) => {
 
 async function shutdown(signal: string) {
   logger.info(`${signal} received, shutting down`);
-  await Promise.all([movieSync.stop(), holdExpiry.stop()]);
+  await Promise.all([movieSync.stop(), holdExpiry.stop(), paymentCheck.stop()]);
   await seatSockets.close();
   server.close();
   await closeDatabase();

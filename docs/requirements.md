@@ -1,6 +1,6 @@
 # Requirements
 
-**Status: approved 2026-12-14 for building.** The proposed answers below are what we build. Questions 5 (Stripe or Razorpay), 7 (languages), 8 (app name) and 9 (references) are still open; the roadmap says when each one is needed.
+**Status: approved 2026-12-14 for building.** The proposed answers below are what we build. Questions 7 (languages), 8 (app name) and 9 (references) are still open; the roadmap says when each one is needed.
 
 ## Goal
 A movie ticket booking app for a portfolio, polished enough to show employers and clients. Customers browse movies, pick a cinema and showtime, choose seats on a live seat map, pay, and get a ticket with a QR code. It is a **marketplace** like BookMyShow: cinema companies (partners) register, a platform admin approves them, and then their staff manage cinemas, screens, showtimes and prices, and scan tickets at the door.
@@ -10,7 +10,7 @@ A movie ticket booking app for a portfolio, polished enough to show employers an
 2. **Who uses it?** **Decided 2026-12-14: a marketplace.** Cinema companies (partners) register in the app and a platform admin approves them (and each new cinema) before customers see their shows. Roles: customer, partner owner / manager / staff, platform admin. See `database.md`.
 3. **Platforms.** Proposed: a mobile app (iOS and Android) only. The partner side and the platform admin side are inside the same app, behind their roles.
 4. **Login.** Proposed: browse without logging in; log in at checkout with an email one-time code, Google or Apple.
-5. **Payments.** Proposed: full payment in the app, in test mode. Stripe or Razorpay is still open (see `tech-stack.md`).
+5. **Payments.** Proposed: full payment in the app, in test mode. **Decided 2026-12-15: Razorpay test mode.**
 6. **Notifications.** Proposed: a push notification when the booking is confirmed, and a local reminder 2 hours before the show.
 7. **Languages.** Open: English only, or English + Hindi (or others)? Are movie titles and descriptions translated, or kept as TMDB gives them?
 8. **App name.** Open. Candidates are in the session notes; the chosen one goes in `design.md`.
@@ -49,7 +49,7 @@ The full design is in `database.md`. First sketch:
 - At most 10 seats per booking.
 - First come, first served: when several people try to hold the same seat at once, the database's row lock lets the first request win and the others get "seat just taken" immediately. No separate queue is needed.
 - Seats held or booked by others update live on the seat map.
-- A booking is confirmed only after the payment provider's webhook says so, never because the app says it.
+- A booking is confirmed only after our server hears from the payment provider that the money arrived (by asking it, or by its webhook), never because the app says it.
 - Cancelling is allowed until a cutoff (proposed: 2 hours before the show).
 - Times are stored in UTC. Showtimes are shown in the cinema's time zone (with the zone added when the phone's differs); booking, cancel and refund times are shown in the phone's time zone.
 - Customers see only cinemas that are active and whose partner is approved.

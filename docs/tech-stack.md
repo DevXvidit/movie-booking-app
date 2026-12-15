@@ -19,7 +19,7 @@ One repo with **npm workspaces**: `apps/mobile` (Expo app), `apps/api` (Express 
 ## 1. App (`apps/mobile`, Expo, iOS + Android)
 | Concern | Choice | Notes |
 |---|---|---|
-| Framework | **Expo** (SDK 58, as in the habit tracker) + React Native | Uses dev builds (`npx expo run:ios` / `run:android`), not Expo Go, because Stripe and Google sign-in need native code |
+| Framework | **Expo** (SDK 58, as in the habit tracker) + React Native | Uses dev builds (`npx expo run:ios` / `run:android`), not Expo Go, because Razorpay and Google sign-in need native code |
 | Language | **TypeScript**, `strict: true` | Request and response types come from `packages/shared` |
 | Navigation | **Expo Router** | Customer tabs (Movies, Tickets, Profile) and an `(admin)` group shown only to admins |
 | Server data | **TanStack Query** + a small `fetch` client | Caching, refetching, retrying, optimistic seat selection |
@@ -51,7 +51,7 @@ One repo with **npm workspaces**: `apps/mobile` (Expo app), `apps/api` (Express 
 | Live seat map | **Socket.IO** | One room per showtime; the server broadcasts held, released and booked seats |
 | Booking logic | Database transactions in `services/` | Hold seats, release, confirm after payment, cancel, check in. Two people can never get the same seat |
 | Background jobs | **node-cron** | Release expired holds, mark past bookings as done, send reminders, sync movies from TMDB. Move to BullMQ + Redis only if needed |
-| Payments | **stripe** (Node SDK) | Creates the payment and has a webhook route that confirms the booking |
+| Payments | **Razorpay** REST API through `fetch` | Creates the order, asks Razorpay whether it was paid, refunds. Also has a webhook route. Only `rzp_test_` keys are accepted |
 | Push | **expo-server-sdk** | Later, not in the 5 days. Sends "booking confirmed" through the Expo push service |
 | Emails | **Resend** | Optional. Until there is a key, login codes are printed in the API log. Without our own domain, the free plan only sends to the account owner's email |
 | Security | **helmet**, **express-rate-limit** | Stricter rate limits on login and seat holds. No `cors`: the only client is the mobile app, and CORS applies to browsers only |
@@ -63,12 +63,12 @@ One repo with **npm workspaces**: `apps/mobile` (Expo app), `apps/api` (Express 
 | Concern | Choice | Notes |
 |---|---|---|
 | Movie data | **TMDB API** | Free for non-commercial use with credit to TMDB (shown in the About screen). A job on the API copies movies into our database, so the app never holds the TMDB key |
-| Payments | **Stripe** test mode + **@stripe/stripe-react-native** (decide) | Recommended: official Expo support and a good-looking Payment Sheet. Alternative: **Razorpay** test mode (`react-native-razorpay`) for UPI and Indian clients |
+| Payments | **Razorpay** test mode + **react-native-razorpay** | Decided 2026-12-15: UPI and cards, works for an Indian account. Free in test mode |
 | Push | **Expo push service** | iOS push and Apple sign-in need a paid Apple Developer account; Android push needs free Firebase (FCM) credentials |
 
 ## 4. Secrets and environment
-- `apps/mobile/.env` (git-ignored) holds **public** values only: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`.
-- `apps/api/.env` (git-ignored) holds the server secrets: database URL, auth secret, Google/Apple credentials, Stripe secret key and webhook secret, TMDB key, Resend key. On the host they are set as environment variables.
+- `apps/mobile/.env` (git-ignored) holds **public** values only: `EXPO_PUBLIC_API_URL`. The Razorpay key ID comes from the API.
+- `apps/api/.env` (git-ignored) holds the server secrets: database URL, auth secret, Google/Apple credentials, Razorpay key ID, key secret and webhook secret, TMDB key, Resend key. On the host they are set as environment variables.
 - Each app has a `.env.example` that lists the names with empty values.
 
 ## 5. Quality and tooling

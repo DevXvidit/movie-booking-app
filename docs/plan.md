@@ -28,7 +28,7 @@ Everyone uses the same mobile app. Partner and admin screens appear only for peo
 6. **Browse (no login).** The Movies tab shows "Now showing" and "Coming soon". A movie's page has its poster, story, cast and trailer. **Book tickets** → pick a city and a date → see cinemas with their showtimes ("7:00 PM · Hindi · 2D").
 7. **Seats.** A live seat map: available, taken and selected seats, with prices by type. Up to **10 seats**. Seats others take turn grey right away.
 8. **Hold.** **Proceed** asks the customer to log in if needed, then holds the seats in **one transaction**. If two people tap the same seat at once, the first wins and the second sees "Seat just taken". An **8-minute timer** starts; when it runs out, the seats are free again.
-9. **Pay.** A summary shows seats, ticket price, convenience fee and total. The Stripe payment sheet opens (test card `4242 4242 4242 4242`). The booking is **confirmed only when Stripe's webhook says the payment succeeded**, never because the app says so.
+9. **Pay.** A summary shows seats, ticket price, convenience fee and total. The Razorpay sheet opens in test mode. The booking is **confirmed only when our server hears from Razorpay that the payment arrived**, never because the app says so. If the payment arrives after the hold ran out, the customer still gets the seats if they are free; otherwise the payment is refunded automatically.
 10. **Ticket.** The ticket shows the movie, cinema, screen, seats, time and **one QR code** for the whole booking. It's listed in **My Tickets** under Upcoming. A local reminder goes off 2 hours before the show.
 11. **Cancel.** Up to **2 hours before the show**, the customer can cancel. They get a refund (test mode), and the seats become available again.
 
@@ -48,7 +48,7 @@ Everyone uses the same mobile app. Partner and admin screens appear only for peo
 | Day tabs | Calendar days in the cinema's time zone (a 12:30 AM show is on the next day) |
 | Time zones | Showtimes are shown in the cinema's time zone (the zone is added when the phone's is different). The customer's own times (booked, cancelled) are shown in the phone's time zone |
 | Movies | Only from TMDB; cinemas pick from the catalog |
-| Payments | Stripe test mode (recommended; to be confirmed on day 4) |
+| Payments | Razorpay test mode (decided 2026-12-15) |
 | Demo platform | Android first. iOS runs in the simulator |
 
 ## 4. The 5 days
@@ -57,13 +57,13 @@ Everyone uses the same mobile app. Partner and admin screens appear only for peo
 | **1** | Database: tables, migrations, seed data. TMDB sync, movie list and details | Real movies show in the app |
 | **2** | City → cinema → date → showtimes. Login with an email code. Roles | A user can pick a show and log in |
 | **3** | Seat map, 8-minute holds, live updates over Socket.IO, expiry job | Two phones see each other's seats change live |
-| **4** | Stripe test payment, webhook, My Tickets with QR, cancel and refund | A full booking works from start to finish |
+| **4** | Razorpay test payment, webhook, My Tickets with QR, cancel and refund | A full booking works from start to finish |
 | **5** | Cinema registration, approval, screens from templates, showtimes and prices, ticket scanning. Deploy the API, build an Android APK, test the whole flow | Both sides of the marketplace can be demoed |
 
 What I need from you, by day:
 - **Day 1:** the Supabase connection string in `apps/api/.env`, and a TMDB API key.
 - **Day 2:** a Resend API key for login emails. Until then, codes are printed in the API log.
-- **Day 4:** Stripe test keys (publishable, secret, webhook secret).
+- **Day 4:** Razorpay test keys (key ID and key secret).
 - **Day 5:** a Render or Railway account for hosting.
 
 ## 5. Out of scope for these 5 days

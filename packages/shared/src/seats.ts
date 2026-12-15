@@ -39,6 +39,8 @@ export const seatHoldSchema = z.object({
   showtimeId: z.uuid(),
   secondsLeft: z.number().int().nonnegative(),
   currency: z.string(),
+  subtotalMinor: z.number().int().positive(),
+  convenienceFeeMinor: z.number().int().nonnegative(),
   totalMinor: z.number().int().positive(),
   seats: z.array(
     z.object({

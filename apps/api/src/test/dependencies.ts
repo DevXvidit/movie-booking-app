@@ -25,6 +25,14 @@ export function fakeDependencies(overrides: Partial<AppDependencies> = {}): AppD
       release: async () => undefined,
       expireHolds: async () => 0,
     },
+    bookings: {
+      start: async () => {
+        throw new Error('Not faked in this test');
+      },
+      checkPayment: async () => null,
+      handleEvent: async () => undefined,
+      reconcile: async () => undefined,
+    },
     ...overrides,
   };
 }
