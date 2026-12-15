@@ -1,14 +1,19 @@
 import type { Booking, BookingCheckout } from '@movie-booking/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import RazorpayCheckout from 'react-native-razorpay';
 
-import { checkBookingPayment, startBooking } from '@/features/bookings/api';
-import type { HeldSeats } from '@/features/seats/api';
 import { useCurrentUser } from '@/features/auth/hooks';
+import { cancelBooking, checkBookingPayment, fetchBookings, startBooking } from '@/features/bookings/api';
+import { askToSendReminders } from '@/features/reminders/reminders';
+import type { HeldSeats } from '@/features/seats/api';
 import { useTheme } from '@/hooks/use-theme';
+import { useSessionStore } from '@/store/session';
 
 const POLL_MS = 3000;
+
+const bookingListKey = ['bookings', 'list'] as const;
 
 const bookingKey = (bookingId: string) => ['bookings', bookingId] as const;
 
@@ -32,6 +37,7 @@ async function checkOrNull(bookingId: string): Promise<Booking | null> {
 }
 
 export function usePayForSeats() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { colors } = useTheme();
   const { data: user } = useCurrentUser();
@@ -63,7 +69,10 @@ export function usePayForSeats() {
       queryClient.setQueryData<Booking>(bookingKey(booking.id), booking);
       queryClient.removeQueries({ queryKey: ['seats', 'hold', booking.showtime.id] });
       void queryClient.invalidateQueries({ queryKey: ['showtimes'] });
-      router.replace({ pathname: '/bookings/[id]', params: { id: booking.id } });
+      router.replace({ pathname: '/bookings/[id]', params: { id: booking.id, justPaid: 'true' } });
+      void askToSendReminders(t)
+        .catch(() => undefined)
+        .then(() => queryClient.invalidateQueries({ queryKey: bookingListKey }));
     },
   });
 }
@@ -73,5 +82,22 @@ export function useBooking(bookingId: string) {
     queryKey: bookingKey(bookingId),
     queryFn: () => checkBookingPayment(bookingId),
     refetchInterval: ({ state }) => (state.data?.status === 'pending_payment' ? POLL_MS : false),
+  });
+}
+
+export function useBookings() {
+  const isLoggedIn = useSessionStore((state) => state.token !== null);
+  return useQuery({ queryKey: bookingListKey, queryFn: fetchBookings, enabled: isLoggedIn });
+}
+
+export function useCancelBooking() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: cancelBooking,
+    onSuccess: (booking) => {
+      queryClient.setQueryData<Booking>(bookingKey(booking.id), booking);
+      void queryClient.invalidateQueries({ queryKey: bookingListKey });
+      void queryClient.invalidateQueries({ queryKey: ['showtimes'] });
+    },
   });
 }

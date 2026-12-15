@@ -16,6 +16,8 @@ export type ThemeColors = {
   seatRegular: string;
   seatPremium: string;
   seatRecliner: string;
+  qrBackground: string;
+  qrForeground: string;
 };
 
 export const Colors: Record<ColorScheme, ThemeColors> = {
@@ -35,6 +37,8 @@ export const Colors: Record<ColorScheme, ThemeColors> = {
     seatRegular: '#8A8A93',
     seatPremium: '#B7791F',
     seatRecliner: '#7C4DDB',
+    qrBackground: '#FFFFFF',
+    qrForeground: '#000000',
   },
   dark: {
     background: '#0E0E10',
@@ -52,6 +56,8 @@ export const Colors: Record<ColorScheme, ThemeColors> = {
     seatRegular: '#7A7A84',
     seatPremium: '#E0A83C',
     seatRecliner: '#A98BF5',
+    qrBackground: '#FFFFFF',
+    qrForeground: '#000000',
   },
 };
 

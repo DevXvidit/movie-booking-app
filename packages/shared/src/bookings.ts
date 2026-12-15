@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import { bookingStatuses, seatTypeSchema, showtimeFormats } from './enums';
 
+export const CANCEL_CUTOFF_HOURS = 2;
+
 export const bookingIdParamsSchema = z.object({ id: z.uuid() });
 
 export const bookingSchema = z.object({
@@ -18,11 +20,19 @@ export const bookingSchema = z.object({
   showtime: z.object({
     id: z.uuid(),
     startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
     language: z.string(),
     format: z.enum(showtimeFormats),
     screenName: z.string(),
   }),
   seats: z.array(z.object({ label: z.string(), seatType: seatTypeSchema, priceMinor: z.number().int() })),
+  ticket: z.object({ code: z.string(), checkedInAt: z.iso.datetime().nullable() }).nullable(),
+  cancellableUntil: z.iso.datetime().nullable(),
+});
+
+export const bookingListSchema = z.object({
+  upcoming: z.array(bookingSchema),
+  past: z.array(bookingSchema),
 });
 
 export const bookingCheckoutSchema = z.object({
@@ -31,4 +41,5 @@ export const bookingCheckoutSchema = z.object({
 });
 
 export type Booking = z.infer<typeof bookingSchema>;
+export type BookingList = z.infer<typeof bookingListSchema>;
 export type BookingCheckout = z.infer<typeof bookingCheckoutSchema>;

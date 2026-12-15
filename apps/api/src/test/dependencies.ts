@@ -30,6 +30,8 @@ export function fakeDependencies(overrides: Partial<AppDependencies> = {}): AppD
         throw new Error('Not faked in this test');
       },
       checkPayment: async () => null,
+      list: async () => ({ upcoming: [], past: [] }),
+      cancel: async () => null,
       handleEvent: async () => undefined,
       reconcile: async () => undefined,
     },

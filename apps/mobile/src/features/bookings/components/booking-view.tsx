@@ -13,6 +13,8 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/state-views';
 import { Spacing } from '@/constants/theme';
+import { CancelBooking } from '@/features/bookings/components/cancel-booking';
+import { TicketQr } from '@/features/bookings/components/ticket-qr';
 import { useBooking } from '@/features/bookings/hooks';
 import { bookingPriceRows } from '@/features/bookings/price-rows';
 import { languageName } from '@/features/movies/format';
@@ -27,7 +29,7 @@ const statusIcons = {
   expired: 'time-outline',
 } as const;
 
-export function BookingView({ id }: { id: string }) {
+export function BookingView({ id, justPaid }: { id: string; justPaid: boolean }) {
   const { t } = useTranslation();
   const { data: booking, isError, refetch } = useBooking(id);
 
@@ -35,7 +37,7 @@ export function BookingView({ id }: { id: string }) {
     <Screen edges={['top', 'bottom']}>
       <ScreenHeader title={t('booking.title')} />
       {booking ? (
-        <BookingSummary booking={booking} />
+        <BookingSummary booking={booking} justPaid={justPaid} />
       ) : isError ? (
         <ErrorState message={t('booking.loadFailed')} onRetry={refetch} />
       ) : (
@@ -45,7 +47,7 @@ export function BookingView({ id }: { id: string }) {
   );
 }
 
-function BookingSummary({ booking }: { booking: Booking }) {
+function BookingSummary({ booking, justPaid }: { booking: Booking; justPaid: boolean }) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const { movie, cinema, showtime, status } = booking;
@@ -53,19 +55,22 @@ function BookingSummary({ booking }: { booking: Booking }) {
 
   return (
     <View style={styles.stack}>
-      <View style={styles.status} accessibilityLiveRegion="polite">
-        <Ionicons
-          name={statusIcons[status]}
-          size={56}
-          color={status === 'confirmed' ? colors.success : colors.textMuted}
-        />
-        <AppText variant="heading" align="center">
-          {t(`booking.status.${status}.title`)}
-        </AppText>
-        <AppText color="textMuted" align="center">
-          {t(`booking.status.${status}.message`)}
-        </AppText>
-      </View>
+      {justPaid || !booking.ticket ? (
+        <View style={styles.status} accessibilityLiveRegion="polite">
+          <Ionicons
+            name={statusIcons[status]}
+            size={56}
+            color={status === 'confirmed' ? colors.success : colors.textMuted}
+          />
+          <AppText variant="heading" align="center">
+            {t(`booking.status.${status}.title`)}
+          </AppText>
+          <AppText color="textMuted" align="center">
+            {t(`booking.status.${status}.message`)}
+          </AppText>
+        </View>
+      ) : null}
+      {booking.ticket ? <TicketQr booking={booking} code={booking.ticket.code} /> : null}
       <Card>
         <AppText variant="heading">{movie.title}</AppText>
         <AppText color="textMuted">
@@ -87,7 +92,8 @@ function BookingSummary({ booking }: { booking: Booking }) {
         </AppText>
         <PriceRows rows={bookingPriceRows(booking, t, locale)} />
       </Card>
-      <Button label={t('booking.done')} onPress={() => router.dismissTo('/')} />
+      {justPaid ? <Button label={t('booking.done')} onPress={() => router.dismissTo('/tickets')} /> : null}
+      {booking.cancellableUntil ? <CancelBooking booking={booking} until={booking.cancellableUntil} /> : null}
     </View>
   );
 }

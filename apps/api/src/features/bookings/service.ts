@@ -1,4 +1,4 @@
-import type { Booking, BookingCheckout } from '@movie-booking/shared';
+import type { Booking, BookingCheckout, BookingList } from '@movie-booking/shared';
 import { and, eq, gt, sql } from 'drizzle-orm';
 
 import type { Database } from '@/db/client';
@@ -15,19 +15,23 @@ import {
   showtimes,
   showtimeSeats,
 } from '@/db/schema';
+import { cancelConfirmedBooking } from '@/features/bookings/cancel';
 import { newBookingReference } from '@/features/bookings/codes';
 import { platformCommission, withConvenienceFee } from '@/features/bookings/pricing';
-import { readBooking } from '@/features/bookings/read';
+import { readBooking, readBookings } from '@/features/bookings/read';
 import { createSettlement } from '@/features/bookings/settle';
 import type { PaymentProvider } from '@/features/payments/razorpay';
 import type { PublishSeats } from '@/features/seats/service';
 import { AppError } from '@/lib/app-error';
+import { logger } from '@/lib/logger';
 
 export type PaymentEvent = { id: string; type: string; orderId: string | null; payload: unknown };
 
 export type BookingsService = {
   start: (userId: string, holdId: string) => Promise<BookingCheckout>;
   checkPayment: (userId: string, bookingId: string) => Promise<Booking | null>;
+  list: (userId: string) => Promise<BookingList>;
+  cancel: (userId: string, bookingId: string) => Promise<Booking | null>;
   handleEvent: (event: PaymentEvent) => Promise<void>;
   reconcile: () => Promise<void>;
 };
@@ -149,6 +153,26 @@ export function createBookingsService(
       if (!booking || !settlement) return booking;
       if (booking.status !== 'pending_payment' && booking.status !== 'expired') return booking;
       await settlement.settle(bookingId);
+      return readBooking(db, userId, bookingId);
+    },
+
+    list(userId) {
+      return readBookings(db, userId);
+    },
+
+    async cancel(userId, bookingId) {
+      const cancelled = await cancelConfirmedBooking(db, userId, bookingId);
+      if (cancelled) {
+        publish({
+          showtimeId: cancelled.showtimeId,
+          changes: cancelled.seatIds.map((seatId) => ({ seatId, availability: 'available' })),
+        });
+        try {
+          await settlement?.refund(bookingId);
+        } catch (error) {
+          logger.error({ err: error, bookingId }, 'Refund failed, it will be tried again');
+        }
+      }
       return readBooking(db, userId, bookingId);
     },
 

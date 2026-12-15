@@ -183,5 +183,5 @@ export function createSettlement(db: Database, provider: PaymentProvider, publis
     }
   }
 
-  return { settle, reconcile };
+  return { settle, refund, reconcile };
 }

@@ -36,6 +36,7 @@ export function useLogout() {
       useSessionStore.getState().end();
       queryClient.removeQueries({ queryKey: ME });
       queryClient.removeQueries({ queryKey: ['seats', 'hold'] });
+      queryClient.removeQueries({ queryKey: ['bookings'] });
     },
   });
 }

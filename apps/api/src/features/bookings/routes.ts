@@ -1,4 +1,10 @@
-import { bookingIdParamsSchema, holdIdParamsSchema, type Booking, type BookingCheckout } from '@movie-booking/shared';
+import {
+  bookingIdParamsSchema,
+  holdIdParamsSchema,
+  type Booking,
+  type BookingCheckout,
+  type BookingList,
+} from '@movie-booking/shared';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 
@@ -6,6 +12,11 @@ import type { AuthService } from '@/features/auth/service';
 import type { BookingsService } from '@/features/bookings/service';
 import { AppError } from '@/lib/app-error';
 import { authLocals, requireUser } from '@/middleware/auth';
+
+function orNotFound(booking: Booking | null): Booking {
+  if (!booking) throw new AppError(404, 'booking_not_found', 'This booking does not exist');
+  return booking;
+}
 
 export function bookingRoutes(bookings: BookingsService, auth: AuthService) {
   const router = Router();
@@ -25,9 +36,17 @@ export function bookingRoutes(bookings: BookingsService, auth: AuthService) {
 
   router.post('/bookings/:id/payment/check', paymentLimit, requireUser(auth), async (req, res) => {
     const { id } = bookingIdParamsSchema.parse(req.params);
-    const booking: Booking | null = await bookings.checkPayment(authLocals(res).user.id, id);
-    if (!booking) throw new AppError(404, 'booking_not_found', 'This booking does not exist');
-    res.json(booking);
+    res.json(orNotFound(await bookings.checkPayment(authLocals(res).user.id, id)));
+  });
+
+  router.get('/bookings', requireUser(auth), async (_req, res) => {
+    const body: BookingList = await bookings.list(authLocals(res).user.id);
+    res.json(body);
+  });
+
+  router.post('/bookings/:id/cancel', paymentLimit, requireUser(auth), async (req, res) => {
+    const { id } = bookingIdParamsSchema.parse(req.params);
+    res.json(orNotFound(await bookings.cancel(authLocals(res).user.id, id)));
   });
 
   return router;

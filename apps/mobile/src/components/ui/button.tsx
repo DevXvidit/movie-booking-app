@@ -10,14 +10,15 @@ import { useTheme } from '@/hooks/use-theme';
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   loading?: boolean;
   icon?: ComponentProps<typeof Ionicons>['name'];
 };
 
 export function Button({ label, onPress, variant = 'primary', loading = false, icon }: ButtonProps) {
   const { colors } = useTheme();
-  const primary = variant === 'primary';
+  const filled = variant !== 'secondary';
+  const background = { primary: colors.primary, secondary: colors.surfaceMuted, danger: colors.danger }[variant];
 
   return (
     <PressableScale
@@ -26,13 +27,13 @@ export function Button({ label, onPress, variant = 'primary', loading = false, i
       accessibilityState={{ busy: loading, disabled: loading }}
       disabled={loading}
       onPress={onPress}
-      style={[styles.button, { backgroundColor: primary ? colors.primary : colors.surfaceMuted }]}>
+      style={[styles.button, { backgroundColor: background }]}>
       {loading ? (
-        <ActivityIndicator size="small" color={primary ? colors.onPrimary : colors.text} />
+        <ActivityIndicator size="small" color={filled ? colors.onPrimary : colors.text} />
       ) : icon ? (
-        <Ionicons name={icon} size={18} color={primary ? colors.onPrimary : colors.text} />
+        <Ionicons name={icon} size={18} color={filled ? colors.onPrimary : colors.text} />
       ) : null}
-      <AppText variant="label" color={primary ? 'onPrimary' : 'text'}>
+      <AppText variant="label" color={filled ? 'onPrimary' : 'text'}>
         {label}
       </AppText>
     </PressableScale>

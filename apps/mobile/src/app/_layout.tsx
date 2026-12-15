@@ -5,6 +5,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider, type Theme } from 'expo-router'
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 
+import { ShowReminders } from '@/features/reminders/components/show-reminders';
 import { useTheme } from '@/hooks/use-theme';
 
 const queryClient = new QueryClient();
@@ -32,6 +33,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="movies/[id]" />
         </Stack>
+        <ShowReminders />
       </ThemeProvider>
     </QueryClientProvider>
   );
