@@ -3,18 +3,24 @@ import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 
+import { adminRoutes } from '@/features/admin/routes';
+import type { AdminService } from '@/features/admin/service';
 import { authRoutes } from '@/features/auth/routes';
 import type { AuthService } from '@/features/auth/service';
 import { bookingRoutes } from '@/features/bookings/routes';
 import type { BookingsService } from '@/features/bookings/service';
+import type { CheckInService } from '@/features/check-in/service';
 import { healthRoutes } from '@/features/health/routes';
 import { movieRoutes } from '@/features/movies/routes';
 import type { MoviesService } from '@/features/movies/service';
+import { partnerRoutes } from '@/features/partners/routes';
+import type { PartnersService } from '@/features/partners/service';
 import { webhookRoutes } from '@/features/payments/webhook-routes';
 import { seatRoutes } from '@/features/seats/routes';
 import type { SeatsService } from '@/features/seats/service';
 import { showtimeRoutes } from '@/features/showtimes/routes';
 import type { ShowtimesService } from '@/features/showtimes/service';
+import type { VenuesService } from '@/features/venues/service';
 import { logger } from '@/lib/logger';
 import { errorHandler, notFound } from '@/middleware/error-handler';
 
@@ -25,10 +31,26 @@ export type AppDependencies = {
   showtimes: ShowtimesService;
   seats: SeatsService;
   bookings: BookingsService;
+  partners: PartnersService;
+  venues: VenuesService;
+  checkIn: CheckInService;
+  admin: AdminService;
   paymentWebhookSecret?: string;
 };
 
-export function createApp({ checkDatabase, auth, movies, showtimes, seats, bookings, paymentWebhookSecret }: AppDependencies) {
+export function createApp({
+  checkDatabase,
+  auth,
+  movies,
+  showtimes,
+  seats,
+  bookings,
+  partners,
+  venues,
+  checkIn,
+  admin,
+  paymentWebhookSecret,
+}: AppDependencies) {
   const app = express();
 
   app.use(helmet());
@@ -43,6 +65,8 @@ export function createApp({ checkDatabase, auth, movies, showtimes, seats, booki
   app.use(showtimeRoutes(showtimes));
   app.use(seatRoutes(seats, auth));
   app.use(bookingRoutes(bookings, auth));
+  app.use(partnerRoutes({ auth, partners, venues, checkIn }));
+  app.use('/admin', adminRoutes(admin, auth));
 
   app.use(notFound);
   app.use(errorHandler);

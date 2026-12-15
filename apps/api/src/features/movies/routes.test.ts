@@ -33,6 +33,7 @@ function appWithMovies() {
           asked.push(status);
           return [movie];
         },
+        search: async () => [movie],
         get: async (id) => (id === MOVIE_ID ? movie : null),
       },
     }),

@@ -1,4 +1,4 @@
-import { movieIdParamsSchema, movieListQuerySchema, type MovieDetails, type MovieList } from '@movie-booking/shared';
+import { movieIdParamsSchema, movieListQuerySchema, movieSearchQuerySchema, type MovieDetails, type MovieList } from '@movie-booking/shared';
 import { Router } from 'express';
 
 import type { MoviesService } from '@/features/movies/service';
@@ -10,6 +10,12 @@ export function movieRoutes(movies: MoviesService) {
   router.get('/', async (req, res) => {
     const { status } = movieListQuerySchema.parse(req.query);
     const body: MovieList = { movies: await movies.list(status) };
+    res.json(body);
+  });
+
+  router.get('/search', async (req, res) => {
+    const { q } = movieSearchQuerySchema.parse(req.query);
+    const body: MovieList = { movies: await movies.search(q) };
     res.json(body);
   });
 

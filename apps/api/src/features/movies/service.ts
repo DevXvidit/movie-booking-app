@@ -1,5 +1,5 @@
 import type { MovieDetails, MovieListStatus, MovieSummary } from '@movie-booking/shared';
-import { and, asc, desc, eq, gt, not, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, ilike, not, sql } from 'drizzle-orm';
 
 import type { Database } from '@/db/client';
 import { movies } from '@/db/schema';
@@ -8,6 +8,7 @@ const LIST_LIMIT = 40;
 
 export type MoviesService = {
   list: (status: MovieListStatus) => Promise<MovieSummary[]>;
+  search: (text: string) => Promise<MovieSummary[]>;
   get: (id: string) => Promise<MovieDetails | null>;
 };
 
@@ -49,6 +50,16 @@ export function createMoviesService(db: Database): MoviesService {
       return query
         .where(and(gt(movies.releaseDate, sql`current_date`), not(isNowShowing)))
         .orderBy(asc(movies.releaseDate), desc(movies.popularity))
+        .limit(LIST_LIMIT);
+    },
+
+    search(text) {
+      const pattern = `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+      return db
+        .select(summaryColumns)
+        .from(movies)
+        .where(ilike(movies.title, pattern))
+        .orderBy(desc(movies.popularity), asc(movies.title))
         .limit(LIST_LIMIT);
     },
 

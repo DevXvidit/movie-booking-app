@@ -1,16 +1,20 @@
 import { createApp } from '@/app';
 import { env } from '@/config/env';
 import { closeDatabase, db } from '@/db/client';
+import { createAdminService } from '@/features/admin/service';
 import { createBetterAuth } from '@/features/auth/better-auth';
 import { logLoginCode } from '@/features/auth/send-code';
 import { createAuthService } from '@/features/auth/service';
 import { createBookingsService } from '@/features/bookings/service';
+import { createCheckInService } from '@/features/check-in/service';
 import { checkDatabase } from '@/features/health/service';
 import { createMoviesService } from '@/features/movies/service';
 import { createTmdbClient } from '@/features/movies/tmdb';
+import { createPartnersService } from '@/features/partners/service';
 import { createRazorpayClient } from '@/features/payments/razorpay';
 import { createSeatsService } from '@/features/seats/service';
 import { createShowtimesService } from '@/features/showtimes/service';
+import { createVenuesService } from '@/features/venues/service';
 import { startHoldExpiryJob } from '@/jobs/hold-expiry';
 import { startMovieSyncJob } from '@/jobs/movie-sync';
 import { startPaymentCheckJob } from '@/jobs/payment-check';
@@ -39,6 +43,10 @@ const app = createApp({
   showtimes: createShowtimesService(db),
   seats,
   bookings,
+  partners: createPartnersService(db),
+  venues: createVenuesService(db),
+  checkIn: createCheckInService(db),
+  admin: createAdminService(db),
   paymentWebhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
 });
 const holdExpiry = startHoldExpiryJob(seats);
