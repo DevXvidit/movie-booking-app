@@ -47,3 +47,13 @@ apps/mobile/android
 /skills-lock.json
 /.agents/
 /.claude/
+
+# Screenshots of other apps, kept on this machine only
+ui-ref/
+docs/district-reference.md
+
+# tests, kept on this machine only
+*.test.ts
+*.test.tsx
+apps/api/src/test/
+apps/api/vitest.config.ts
