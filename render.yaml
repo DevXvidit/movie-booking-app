@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    branch: feat/database-and-movies
+    branch: main
     buildCommand: npm ci --omit=dev --workspace @movie-booking/api --workspace @movie-booking/shared
     startCommand: npm run start --workspace @movie-booking/api
     healthCheckPath: /health
