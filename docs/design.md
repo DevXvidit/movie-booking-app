@@ -20,12 +20,15 @@
 | Touch size | At least 44 points |
 
 ## Shared pieces (`components/ui/`)
-`Screen`, `ScreenHeader` (round back button, centred title), `IconButton`, `Button`, `Chip`, `SectionHeader`, `FilterChips`, `Card`, `TextField`, `CodeField` (login code), `Menu` and `MenuRow`, `Skeleton`, `BottomLight`, `FloatingTabBar`. A screen never draws its own version of these.
+`Screen`, `ScreenHeader` (round back button, centred title), `IconButton`, `Button`, `Chip`, `SectionHeader`, `FilterChips`, `Card`, `TextField`, `CodeField` (login code), `Menu` and `MenuRow`, `Sheet`, `MonthGrid` (calendar), `Wheel`, `PickerField`, `Skeleton`, `BottomLight`, `FloatingTabBar`. A screen never draws its own version of these.
 
 ## How shared pieces behave
 - **Tab bar:** a pill slides to the open tab. Scrolling down makes the bar smaller and hides the names; scrolling up brings them back. A second tab tap within 250 ms is ignored.
 - **Login code:** six boxes over one hidden input, so pasting, code autofill and backspace work. The sixth digit logs in. A wrong code shakes, turns the boxes red and clears them.
+- **Dates and times:** a date is picked from a strip of days, or from a calendar in a sheet for days further away. A time is picked on a wheel (hour, minute in steps of 5, AM or PM), never typed. `Sheet` and `MonthGrid` come from the habit tracker.
 - **Loading:** a soft light moves across the skeletons. With reduced motion they stay still.
+- **Choose city:** one row with up to 4 popular cities, then all cities with the open ones first, so it stays short with any number of cities.
+- **Decoration never takes taps:** glows and fades have `pointerEvents: 'none'`.
 - **Bottom light:** every screen has a soft crimson light at the bottom edge.
 
 ## Screens

@@ -1,15 +1,12 @@
 import {
   cityListSchema,
-  createdSchema,
   partnerSchema,
-  type CinemaInput,
   type City,
-  type Created,
   type InviteBody,
   type Partner,
 } from '@movie-booking/shared';
 
-import { apiCommand, apiGet, apiSend } from '@/api/client';
+import { apiCommand, apiGet } from '@/api/client';
 
 const partnerPath = (id: string) => `/partners/${encodeURIComponent(id)}`;
 
@@ -20,10 +17,6 @@ export async function fetchPartnerCities(): Promise<City[]> {
 
 export function fetchPartner(id: string): Promise<Partner> {
   return apiGet(partnerPath(id), partnerSchema);
-}
-
-export function addCinema(partnerId: string, body: CinemaInput): Promise<Created> {
-  return apiSend('POST', `${partnerPath(partnerId)}/cinemas`, body, createdSchema);
 }
 
 const memberPath = (partnerId: string, memberId: string) =>

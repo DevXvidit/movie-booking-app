@@ -1,4 +1,4 @@
-import type { City } from '@movie-booking/shared';
+import type { City, CustomerCity } from '@movie-booking/shared';
 
 const oldNames: Record<string, string> = {
   ahmednagar: 'ahilyanagar',
@@ -21,6 +21,19 @@ const oldNames: Record<string, string> = {
   trivandrum: 'thiruvananthapuram',
   vizag: 'visakhapatnam',
 };
+
+const POPULAR_CITIES = 4;
+
+export const popularCities = (cities: CustomerCity[]) =>
+  cities
+    .filter(({ hasCinemas }) => hasCinemas)
+    .sort((a, b) => b.cinemaCount - a.cinemaCount)
+    .slice(0, POPULAR_CITIES);
+
+export const openCitiesFirst = (cities: CustomerCity[]) => [
+  ...cities.filter(({ hasCinemas }) => hasCinemas),
+  ...cities.filter(({ hasCinemas }) => !hasCinemas),
+];
 
 export function searchCities<T extends City>(cities: T[], text: string): T[] {
   const query = text.trim().toLowerCase();

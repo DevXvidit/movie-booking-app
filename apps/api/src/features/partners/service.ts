@@ -1,23 +1,14 @@
-import type {
-  CinemaInput,
-  City,
-  Created,
-  CurrentUser,
-  InviteBody,
-  Partner,
-} from '@movie-booking/shared';
+import type { City, CurrentUser, InviteBody, Partner } from '@movie-booking/shared';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 
 import type { Database } from '@/db/client';
 import { cinemas, cities, partnerMembers, partners, screens, seats, users } from '@/db/schema';
-import { requireApprovedMember, requireMember } from '@/features/partners/access';
-import { insertCinema } from '@/features/partners/insert-cinema';
+import { requireActiveMember, requireMember } from '@/features/partners/access';
 import { AppError } from '@/lib/app-error';
 
 export type PartnersService = {
   cities: () => Promise<City[]>;
   get: (user: CurrentUser, partnerId: string) => Promise<Partner>;
-  addCinema: (user: CurrentUser, partnerId: string, input: CinemaInput) => Promise<Created>;
   invite: (user: CurrentUser, partnerId: string, input: InviteBody) => Promise<void>;
   changeRole: (user: CurrentUser, partnerId: string, memberId: string, role: InviteBody['role']) => Promise<void>;
   removeMember: (user: CurrentUser, partnerId: string, memberId: string) => Promise<void>;
@@ -109,13 +100,8 @@ export function createPartnersService(db: Database): PartnersService {
       };
     },
 
-    async addCinema(user, partnerId, input) {
-      requireApprovedMember(user, partnerId, ['owner']);
-      return db.transaction((tx) => insertCinema(tx, partnerId, input, 'pending'));
-    },
-
     async invite(user, partnerId, { email, role }) {
-      requireApprovedMember(user, partnerId, ['owner']);
+      requireActiveMember(user, partnerId, ['owner']);
       await db.transaction(async (tx) => {
         await tx.insert(users).values({ email, name: '' }).onConflictDoNothing({ target: users.email });
         const [invited] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email));
@@ -130,7 +116,7 @@ export function createPartnersService(db: Database): PartnersService {
     },
 
     async changeRole(user, partnerId, memberId, role) {
-      requireApprovedMember(user, partnerId, ['owner']);
+      requireActiveMember(user, partnerId, ['owner']);
       const changed = await db
         .update(partnerMembers)
         .set({ role })
@@ -140,7 +126,7 @@ export function createPartnersService(db: Database): PartnersService {
     },
 
     async removeMember(user, partnerId, memberId) {
-      requireApprovedMember(user, partnerId, ['owner']);
+      requireActiveMember(user, partnerId, ['owner']);
       const removed = await db
         .delete(partnerMembers)
         .where(teamMember(partnerId, memberId))

@@ -1,12 +1,49 @@
 import type { SeatLayoutTemplateInput, SeatType, ShowtimeFormat } from '@movie-booking/shared';
 
+import { env } from '@/config/env';
+
+function demoEmail(tag: string | null, fallback: string) {
+  if (!env.DEMO_EMAIL) return fallback;
+  const at = env.DEMO_EMAIL.lastIndexOf('@');
+  return `${env.DEMO_EMAIL.slice(0, at)}${tag ? `+${tag}` : ''}${env.DEMO_EMAIL.slice(at)}`.toLowerCase();
+}
+
 export const seedUsers = {
-  admin: { name: 'Platform Admin', email: 'admin@example.com', platformRole: 'platform_admin' },
-  silverlineOwner: { name: 'Riya Shah', email: 'owner@silverline.example.com', platformRole: 'customer' },
-  silverlineStaff: { name: 'Arjun Mehta', email: 'staff@silverline.example.com', platformRole: 'customer' },
-  lakeviewOwner: { name: 'Kabir Desai', email: 'owner@lakeview.example.com', platformRole: 'customer' },
-  starlightOwner: { name: 'Neha Patel', email: 'owner@starlight.example.com', platformRole: 'customer' },
-  customer: { name: 'Demo Customer', email: 'customer@example.com', platformRole: 'customer' },
+  admin: {
+    name: 'Platform Admin',
+    email: demoEmail(null, 'admin@example.com'),
+    platformRole: 'platform_admin',
+  },
+  silverlineOwner: {
+    name: 'Riya Shah',
+    email: demoEmail('owner', 'owner@silverline.example.com'),
+    platformRole: 'customer',
+  },
+  silverlineManager: {
+    name: 'Meera Nair',
+    email: demoEmail('manager', 'manager@silverline.example.com'),
+    platformRole: 'customer',
+  },
+  silverlineStaff: {
+    name: 'Arjun Mehta',
+    email: demoEmail('staff', 'staff@silverline.example.com'),
+    platformRole: 'customer',
+  },
+  lakeviewOwner: {
+    name: 'Kabir Desai',
+    email: demoEmail('lakeview', 'owner@lakeview.example.com'),
+    platformRole: 'customer',
+  },
+  starlightOwner: {
+    name: 'Neha Patel',
+    email: demoEmail('starlight', 'owner@starlight.example.com'),
+    platformRole: 'customer',
+  },
+  customer: {
+    name: 'Demo Customer',
+    email: demoEmail('customer', 'customer@example.com'),
+    platformRole: 'customer',
+  },
 } as const;
 
 export type SeedUserKey = keyof typeof seedUsers;
@@ -52,16 +89,14 @@ type SeedCinema = {
   address: string;
   latitude: number;
   longitude: number;
-  status: 'active' | 'pending';
   screens: SeedScreen[];
 };
 
 type SeedPartner = {
   displayName: string;
   legalName: string;
-  status: 'approved' | 'pending';
   owner: SeedUserKey;
-  staff: SeedUserKey[];
+  team: { user: SeedUserKey; role: 'manager' | 'staff' }[];
   cinemas: SeedCinema[];
 };
 
@@ -69,9 +104,11 @@ export const seedPartners: SeedPartner[] = [
   {
     displayName: 'Silverline Cinemas',
     legalName: 'Silverline Entertainment Pvt Ltd',
-    status: 'approved',
     owner: 'silverlineOwner',
-    staff: ['silverlineStaff'],
+    team: [
+      { user: 'silverlineManager', role: 'manager' },
+      { user: 'silverlineStaff', role: 'staff' },
+    ],
     cinemas: [
       {
         name: 'Silverline Andheri',
@@ -79,7 +116,6 @@ export const seedPartners: SeedPartner[] = [
         address: 'Link Road, Andheri West, Mumbai 400053',
         latitude: 19.1364,
         longitude: 72.8296,
-        status: 'active',
         screens: [
           { name: 'Audi 1', formats: ['2d', '3d'], layout: standardHall },
           { name: 'Audi 2', formats: ['2d'], layout: standardHall },
@@ -92,7 +128,6 @@ export const seedPartners: SeedPartner[] = [
         address: 'Senapati Bapat Marg, Lower Parel, Mumbai 400013',
         latitude: 18.9947,
         longitude: 72.8258,
-        status: 'active',
         screens: [
           { name: 'IMAX', formats: ['imax', '2d'], layout: largeHall },
           { name: 'Audi 2', formats: ['2d', '3d'], layout: standardHall },
@@ -103,9 +138,8 @@ export const seedPartners: SeedPartner[] = [
   {
     displayName: 'Lakeview Pictures',
     legalName: 'Lakeview Pictures LLP',
-    status: 'approved',
     owner: 'lakeviewOwner',
-    staff: [],
+    team: [],
     cinemas: [
       {
         name: 'Lakeview SG Highway',
@@ -113,7 +147,6 @@ export const seedPartners: SeedPartner[] = [
         address: 'Sarkhej-Gandhinagar Highway, Ahmedabad 380054',
         latitude: 23.0469,
         longitude: 72.5306,
-        status: 'active',
         screens: [
           { name: 'Screen 1', formats: ['2d', '3d'], layout: standardHall },
           { name: 'Screen 2', formats: ['2d'], layout: luxeHall },
@@ -124,9 +157,8 @@ export const seedPartners: SeedPartner[] = [
   {
     displayName: 'Starlight Screens',
     legalName: 'Starlight Screens Pvt Ltd',
-    status: 'pending',
     owner: 'starlightOwner',
-    staff: [],
+    team: [],
     cinemas: [
       {
         name: 'Starlight Maninagar',
@@ -134,7 +166,6 @@ export const seedPartners: SeedPartner[] = [
         address: 'Maninagar, Ahmedabad 380008',
         latitude: 22.9962,
         longitude: 72.6031,
-        status: 'pending',
         screens: [],
       },
     ],

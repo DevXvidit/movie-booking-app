@@ -9,6 +9,7 @@ import {
   smallint,
   text,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -41,7 +42,7 @@ export const cinemas = pgTable(
     longitude: doublePrecision(),
     timeZone: text().notNull(),
     currency: char({ length: 3 }).notNull(),
-    status: cinemaStatusEnum().notNull().default('pending'),
+    status: cinemaStatusEnum().notNull().default('active'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -64,7 +65,7 @@ export const screens = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    unique('screens_cinema_name').on(t.cinemaId, t.name),
+    uniqueIndex('screens_open_name').on(t.cinemaId, t.name).where(sql`${t.isActive}`),
     unique('screens_id_cinema').on(t.id, t.cinemaId),
     check('screens_grid_positive', sql`${t.gridRows} > 0 and ${t.gridCols} > 0`),
     check('screens_has_format', sql`cardinality(${t.formats}) > 0`),

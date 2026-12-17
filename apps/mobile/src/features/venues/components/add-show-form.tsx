@@ -1,6 +1,4 @@
 import {
-  MAX_SHOW_DAYS_AHEAD,
-  localTimeSchema,
   seatTypes,
   type MovieSummary,
   type PartnerCinema,
@@ -8,7 +6,6 @@ import {
 } from '@movie-booking/shared';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/ui/app-text';
@@ -17,11 +14,12 @@ import { ChoiceGroup } from '@/components/ui/choice-group';
 import { FormError } from '@/components/ui/form-error';
 import { FormField } from '@/components/ui/form-field';
 import { languageName } from '@/features/movies/format';
-import { DateStrip } from '@/features/showtimes/components/date-strip';
+import { BusyTimes } from '@/features/venues/components/busy-times';
 import { MovieChoice } from '@/features/venues/components/movie-choice';
+import { ShowDateField } from '@/features/venues/components/show-date-field';
+import { ShowTimeField } from '@/features/venues/components/show-time-field';
 import { useAddShow } from '@/features/venues/hooks';
 import { parsePriceMinor } from '@/features/venues/price';
-import { Spacing } from '@/constants/theme';
 import { en } from '@/i18n/locales/en';
 import { closeScreen } from '@/lib/navigation';
 
@@ -29,23 +27,24 @@ const languages = Object.keys(en.languages);
 
 type AddShowFormProps = {
   cinema: PartnerCinema;
-  dates: string[];
+  today: string;
   initialDate: string;
   timeZone: string;
   currency: string;
 };
 
-export function AddShowForm({ cinema, dates, initialDate, timeZone, currency }: AddShowFormProps) {
+export function AddShowForm({ cinema, today, initialDate, timeZone, currency }: AddShowFormProps) {
   const { t } = useTranslation();
   const addShow = useAddShow(cinema.id);
   const [movie, setMovie] = useState<MovieSummary | null>(null);
-  const [movieMissing, setMovieMissing] = useState(false);
+  const [isTried, setIsTried] = useState(false);
+  const [time, setTime] = useState<string | null>(null);
   const [screenId, setScreenId] = useState(cinema.screens[0]?.id);
   const [date, setDate] = useState(initialDate);
   const [language, setLanguage] = useState('hi');
   const [chosenFormat, setChosenFormat] = useState<ShowtimeFormat>('2d');
   const { control, handleSubmit } = useForm({
-    defaultValues: { time: '', prices: { regular: '', premium: '', recliner: '' } },
+    defaultValues: { prices: { regular: '', premium: '', recliner: '' } },
   });
   const screen = cinema.screens.find(({ id }) => id === screenId);
   if (!screen) return null;
@@ -54,12 +53,11 @@ export function AddShowForm({ cinema, dates, initialDate, timeZone, currency }: 
 
   const pickMovie = (picked: MovieSummary | null) => {
     setMovie(picked);
-    setMovieMissing(false);
     if (picked && languages.includes(picked.originalLanguage)) setLanguage(picked.originalLanguage);
   };
 
-  const submit = handleSubmit(({ time, prices }) => {
-    if (!movie || !format) return;
+  const submit = handleSubmit(({ prices }) => {
+    if (!movie || !format || !time) return;
     const priceMinor = Object.fromEntries(
       pricedTypes.map((type) => [type, parsePriceMinor(prices[type]) ?? undefined]),
     );
@@ -72,29 +70,21 @@ export function AddShowForm({ cinema, dates, initialDate, timeZone, currency }: 
   return (
     <>
       <MovieChoice value={movie} onChange={pickMovie} />
-      {movieMissing ? <AppText color="danger">{t('venue.chooseMovie')}</AppText> : null}
+      {isTried && !movie ? <AppText color="danger">{t('venue.chooseMovie')}</AppText> : null}
       <ChoiceGroup
         label={t('venue.screen')}
         options={cinema.screens.map(({ id, name }) => ({ value: id, label: name }))}
         selected={[screen.id]}
         onPress={setScreenId}
       />
-      <View style={styles.dates}>
-        <DateStrip dates={dates} value={date} onChange={setDate} />
-        <AppText variant="caption" color="textMuted">
-          {t('venue.datesAhead', { count: MAX_SHOW_DAYS_AHEAD })}
-        </AppText>
-      </View>
-      <FormField
-        control={control}
-        name="time"
-        label={t('venue.time', { zone: timeZone })}
-        isValid={(value) => localTimeSchema.safeParse(value).success}
-        invalidMessage={t('venue.timeInvalid')}
-        placeholder="19:30"
-        keyboardType="numbers-and-punctuation"
-        maxLength={5}
+      <ShowDateField today={today} value={date} onChange={setDate} />
+      <ShowTimeField
+        value={time}
+        timeZone={timeZone}
+        error={isTried && !time ? t('venue.pickTime') : undefined}
+        onChange={setTime}
       />
+      <BusyTimes cinemaId={cinema.id} screen={screen} date={date} />
       <ChoiceGroup
         label={t('venue.language')}
         options={languages.map((value) => ({ value, label: languageName(value, t) }))}
@@ -124,14 +114,10 @@ export function AddShowForm({ cinema, dates, initialDate, timeZone, currency }: 
         label={t('venue.saveShow')}
         loading={addShow.isPending}
         onPress={() => {
-          setMovieMissing(!movie);
+          setIsTried(true);
           void submit();
         }}
       />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  dates: { gap: Spacing.sm },
-});

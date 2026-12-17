@@ -8,14 +8,15 @@ import { FormError } from '@/components/ui/form-error';
 import { FormField } from '@/components/ui/form-field';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
+import { useAddCinema, useAdminPartners } from '@/features/admin/hooks';
 import { PartnerCityChoice } from '@/features/partners/components/partner-city-choice';
-import { useAddCinema } from '@/features/partners/hooks';
 import { isAddress, isName } from '@/features/partners/validation';
 import { closeScreen } from '@/lib/navigation';
 
 export function AddCinemaForm({ partnerId }: { partnerId: string }) {
   const { t } = useTranslation();
   const addCinema = useAddCinema(partnerId);
+  const company = useAdminPartners().data?.find(({ id }) => id === partnerId);
   const { control, handleSubmit } = useForm({ defaultValues: { name: '', address: '', citySlug: '' } });
   const submit = handleSubmit((form) =>
     addCinema.mutate(cinemaInputSchema.parse(form), { onSuccess: () => closeScreen() }),
@@ -23,8 +24,8 @@ export function AddCinemaForm({ partnerId }: { partnerId: string }) {
 
   return (
     <Screen>
-      <ScreenHeader title={t('partner.addCinema')} />
-      <AppText color="textMuted">{t('partner.addCinemaIntro')}</AppText>
+      <ScreenHeader title={t('admin.addCinema')} subtitle={company?.displayName} />
+      <AppText color="textMuted">{t('admin.addCinemaIntro')}</AppText>
       <FormField
         control={control}
         name="name"
@@ -53,7 +54,7 @@ export function AddCinemaForm({ partnerId }: { partnerId: string }) {
         )}
       />
       <FormError error={addCinema.error} />
-      <Button label={t('partner.send')} loading={addCinema.isPending} onPress={() => void submit()} />
+      <Button label={t('admin.addCinema')} loading={addCinema.isPending} onPress={() => void submit()} />
     </Screen>
   );
 }

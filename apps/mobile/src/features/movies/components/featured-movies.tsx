@@ -124,6 +124,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundImage: Gradients.glow,
+    pointerEvents: 'none',
   },
   fan: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
   caption: { gap: Spacing.md, paddingHorizontal: Spacing.lg },

@@ -29,7 +29,7 @@ export function CityRow({ city, selected, onPress }: CityRowProps) {
         <Ionicons name="checkmark-circle" size={22} color={colors.accent} />
       ) : city.hasCinemas ? (
         <AppText variant="caption" color="accent">
-          {t('city.cinemasOpen')}
+          {t('city.cinemas', { count: city.cinemaCount })}
         </AppText>
       ) : null}
     </Pressable>

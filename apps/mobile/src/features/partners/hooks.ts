@@ -1,8 +1,7 @@
-import type { CinemaInput, InviteBody } from '@movie-booking/shared';
+import type { InviteBody } from '@movie-booking/shared';
 import { useQuery } from '@tanstack/react-query';
 
 import {
-  addCinema,
   changeMemberRole,
   fetchPartner,
   fetchPartnerCities,
@@ -18,9 +17,6 @@ export function usePartner(id: string) {
 export function usePartnerCities() {
   return useQuery({ queryKey: ['partners', 'cities'], queryFn: fetchPartnerCities });
 }
-
-export const useAddCinema = (partnerId: string) =>
-  useRefreshingMutation((body: CinemaInput) => addCinema(partnerId, body));
 
 export const useInviteMember = (partnerId: string) =>
   useRefreshingMutation((body: InviteBody) => inviteMember(partnerId, body));

@@ -1,6 +1,7 @@
+import type { CinemaInput, PartnerStatusBody } from '@movie-booking/shared';
 import { useQuery } from '@tanstack/react-query';
 
-import { addPartner, fetchAdminPartners, reviewCinema, reviewPartner } from '@/features/admin/api';
+import { addCinema, addPartner, fetchAdminPartners, setPartnerStatus } from '@/features/admin/api';
 import { useRefreshingMutation } from '@/hooks/use-refreshing-mutation';
 
 export function useAdminPartners() {
@@ -8,5 +9,9 @@ export function useAdminPartners() {
 }
 
 export const useAddPartner = () => useRefreshingMutation(addPartner);
-export const useReviewPartner = () => useRefreshingMutation(reviewPartner);
-export const useReviewCinema = () => useRefreshingMutation(reviewCinema);
+
+export const useAddCinema = (partnerId: string) =>
+  useRefreshingMutation((body: CinemaInput) => addCinema(partnerId, body));
+
+export const useSetPartnerStatus = (partnerId: string) =>
+  useRefreshingMutation((body: PartnerStatusBody) => setPartnerStatus(partnerId, body));

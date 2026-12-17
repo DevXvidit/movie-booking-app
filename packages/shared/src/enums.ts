@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 export const platformRoles = ['customer', 'platform_admin'] as const;
-export const partnerStatuses = ['pending', 'approved', 'rejected', 'suspended'] as const;
+export const partnerStatuses = ['approved', 'suspended'] as const;
 export const partnerRoles = ['owner', 'manager', 'staff'] as const;
-export const cinemaStatuses = ['pending', 'active', 'inactive', 'rejected'] as const;
+export const cinemaStatuses = ['active', 'inactive'] as const;
 export const seatTypes = ['regular', 'premium', 'recliner'] as const;
 export const showtimeFormats = ['2d', '3d', 'imax', '4dx'] as const;
 export const showtimeStatuses = ['scheduled', 'cancelled'] as const;

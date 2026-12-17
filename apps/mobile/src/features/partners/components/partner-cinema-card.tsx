@@ -26,7 +26,7 @@ export function PartnerCinemaCard({ partnerId, cinema }: { partnerId: string; ci
       <AppText variant="caption" color="textMuted">
         {`${address}, ${cityName}`}
       </AppText>
-      <AppText variant="label" color={status === 'rejected' ? 'danger' : isOpen ? 'success' : 'textMuted'}>
+      <AppText variant="label" color={isOpen ? 'success' : 'textMuted'}>
         {isOpen
           ? `${t('partner.cinemaStatus.active')} · ${t('partner.screens', { count: screens.length })}`
           : t(`partner.cinemaStatus.${status}`)}

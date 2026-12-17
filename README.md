@@ -70,7 +70,7 @@ Login codes are sent with Brevo's free plan. Create an account at brevo.com, ver
 BREVO_API_KEY=xkeysib-…
 MAIL_FROM_EMAIL=<the verified address>
 ```
-Without them, codes are printed in the API log as `Login code for …`. Codes for addresses at `example.com`, such as the demo accounts, are always only printed there.
+Without them, codes are printed in the API log as `Login code for …`. Codes for addresses at `example.com`, such as the default demo accounts, are always only printed there. To get the demo accounts' codes by email, set `DEMO_EMAIL` to your Gmail address and run `npm run db:seed` again: it becomes the admin, and the others are `you+owner@…`, `you+manager@…`, `you+staff@…` and `you+customer@…`.
 
 ### 5. Hosting the API
 `render.yaml` sets up the API on Render's free plan. In Render choose **New → Blueprint**, pick this repository and fill in the secrets it asks for. Then build the Android app with the live address:

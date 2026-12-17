@@ -161,10 +161,6 @@ export function createSeatsService(db: Database, publish: PublishSeats): SeatsSe
     async hold(userId, showtimeId, seatIds) {
       const { hold, freed } = await db.transaction(async (tx) => {
         await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${userId}:${showtimeId}`}, 0))`);
-        if (!(await findBookableShow(tx, showtimeId))) {
-          throw new AppError(404, 'showtime_not_found', 'This show is no longer available');
-        }
-
         const [previous] = await tx
           .select({ id: seatHolds.id })
           .from(seatHolds)
@@ -182,6 +178,9 @@ export function createSeatsService(db: Database, publish: PublishSeats): SeatsSe
               : inArray(showtimeSeats.seatId, seatIds),
           ),
         );
+        if (!(await findBookableShow(tx, showtimeId))) {
+          throw new AppError(404, 'showtime_not_found', 'This show is no longer available');
+        }
         const wanted = new Set(seatIds);
         const free = locked.filter(
           (seat) =>

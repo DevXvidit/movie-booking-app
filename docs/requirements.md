@@ -7,7 +7,7 @@ A movie ticket booking app for a portfolio, polished enough to show employers an
 
 ## Questions
 1. **What is booked?** **Decided: movie tickets** (seats for a showtime).
-2. **Who uses it?** **Decided 2026-12-14: a marketplace.** The platform admin adds cinema companies (partners), and approves each cinema an owner adds later (changed 2026-12-16: no public registration) before customers see their shows. Roles: customer, partner owner / manager / staff, platform admin. See `database.md`.
+2. **Who uses it?** **Decided 2026-12-14: a marketplace.** Only the platform admin adds cinema companies (partners) and their cinemas (changed 2026-12-17: no public registration and no approval step). Roles: customer, partner owner / manager / staff, platform admin. See `database.md`.
 3. **Platforms.** Proposed: a mobile app (iOS and Android) only. The partner side and the platform admin side are inside the same app, behind their roles.
 4. **Login.** Proposed: browse without logging in; log in at checkout with an email one-time code, Google or Apple.
 5. **Payments.** Proposed: full payment in the app, in test mode. **Decided 2026-12-15: Razorpay test mode.**
@@ -40,7 +40,7 @@ The full design is in `database.md`. First sketch:
 - **Showtime seat:** showtime, seat, status (available / held / booked), held by, held until.
 - **Booking:** customer, showtime, seats, total, payment ID, status (pending / confirmed / cancelled / refunded), created time.
 - **Ticket:** booking, ticket code (shown as a QR), checked-in time.
-- **Partner:** a registered cinema company, its status (pending / approved / rejected / suspended) and its members with roles.
+- **Partner:** a registered cinema company, its status (approved / suspended) and its members with roles.
 - **Profile:** user, name, platform role (customer / platform admin), push tokens.
 
 ## Rules (first sketch)
@@ -52,5 +52,5 @@ The full design is in `database.md`. First sketch:
 - A booking is confirmed only after our server hears from the payment provider that the money arrived (by asking it, or by its webhook), never because the app says it.
 - Cancelling is allowed until a cutoff (proposed: 2 hours before the show).
 - Times are stored in UTC. Showtimes are shown in the cinema's time zone (with the zone added when the phone's differs); booking, cancel and refund times are shown in the phone's time zone.
-- Customers see only cinemas that are active and whose partner is approved.
+- Customers see only cinemas that are active and whose partner is not suspended.
 - A ticket can be checked in only once, and only by staff of the partner that owns the cinema.

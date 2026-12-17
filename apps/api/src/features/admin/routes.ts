@@ -1,8 +1,8 @@
 import {
   addPartnerBodySchema,
-  cinemaReviewBodySchema,
+  cinemaInputSchema,
   idParamsSchema,
-  reviewBodySchema,
+  partnerStatusBodySchema,
   type AdminPartners,
   type Created,
 } from '@movie-booking/shared';
@@ -31,15 +31,15 @@ export function adminRoutes(admin: AdminService, auth: AuthService) {
     res.status(201).json(body);
   });
 
-  router.post('/partners/:id/review', async (req, res) => {
+  router.post('/partners/:id/cinemas', async (req, res) => {
     const { id } = idParamsSchema.parse(req.params);
-    await admin.reviewPartner(authLocals(res).user, id, reviewBodySchema.parse(req.body));
-    res.status(204).end();
+    const body: Created = await admin.addCinema(id, cinemaInputSchema.parse(req.body));
+    res.status(201).json(body);
   });
 
-  router.post('/cinemas/:id/review', async (req, res) => {
+  router.patch('/partners/:id/status', async (req, res) => {
     const { id } = idParamsSchema.parse(req.params);
-    await admin.reviewCinema(id, cinemaReviewBodySchema.parse(req.body).approve);
+    await admin.setPartnerStatus(authLocals(res).user, id, partnerStatusBodySchema.parse(req.body));
     res.status(204).end();
   });
 

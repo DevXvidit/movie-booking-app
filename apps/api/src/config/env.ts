@@ -17,6 +17,7 @@ const envSchema = z
     RAZORPAY_WEBHOOK_SECRET: optional(z.string().min(16)),
     BREVO_API_KEY: optional(z.string().startsWith('xkeysib-', 'must be an API key (xkeysib-…), not an SMTP key')),
     MAIL_FROM_EMAIL: optional(z.email()),
+    DEMO_EMAIL: optional(z.email()),
     MOVIE_SYNC_ON_START: z.stringbool().default(true),
   })
   .refine((values) => !values.BREVO_API_KEY === !values.MAIL_FROM_EMAIL, {

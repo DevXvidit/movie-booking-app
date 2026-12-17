@@ -14,7 +14,7 @@ export const partners = pgTable(
     contactEmail: text().notNull(),
     contactPhone: text().notNull(),
     taxId: text(),
-    status: partnerStatusEnum().notNull().default('pending'),
+    status: partnerStatusEnum().notNull().default('approved'),
     reviewedBy: uuid().references(() => users.id),
     reviewedAt: instant(),
     reviewNote: text(),

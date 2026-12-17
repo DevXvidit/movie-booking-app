@@ -9,9 +9,7 @@ export function WorkMenu({ user }: { user: CurrentUser }) {
   const { memberships, platformRole } = user;
   const isAdmin = platformRole === 'platform_admin';
   if (memberships.length === 0 && !isAdmin) return null;
-  const canScan = memberships.some(
-    ({ role, partnerStatus }) => role !== 'owner' && (partnerStatus === 'approved' || partnerStatus === 'suspended'),
-  );
+  const canScan = memberships.some(({ role }) => role !== 'owner');
 
   return (
     <Menu title={t('work.title')}>

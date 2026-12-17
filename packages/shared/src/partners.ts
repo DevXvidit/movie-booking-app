@@ -47,6 +47,10 @@ export const screenInputSchema = z.object({
   layout: seatLayoutTemplateSchema,
 });
 
+export const screenUpdateSchema = screenInputSchema.extend({ layout: seatLayoutTemplateSchema.optional() });
+export const screenParamsSchema = z.object({ id: z.uuid(), screenId: z.uuid() });
+export const cinemaShowParamsSchema = z.object({ id: z.uuid(), showtimeId: z.uuid() });
+
 export const inviteBodySchema = z.object({ email: emailSchema, role: z.enum(['manager', 'staff']) });
 
 export const memberRoleBodySchema = inviteBodySchema.pick({ role: true });
@@ -77,6 +81,24 @@ const partnerScreenSchema = z.object({
   seatTypes: z.array(z.enum(seatTypes)),
 });
 
+export const screenDetailsSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  formats: z.array(z.enum(showtimeFormats)),
+  gridRows: z.number().int(),
+  gridCols: z.number().int(),
+  seats: z.array(
+    z.object({
+      rowLabel: z.string(),
+      gridRow: z.number().int(),
+      gridCol: z.number().int(),
+      seatType: z.enum(seatTypes),
+    }),
+  ),
+  upcomingShows: z.number().int(),
+  soldShows: z.number().int(),
+});
+
 const partnerCinemaSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -105,9 +127,11 @@ export const cinemaDaySchema = z.object({
     z.object({
       id: z.uuid(),
       movieTitle: z.string(),
+      screenId: z.uuid(),
       screenName: z.string(),
       startsAt: z.iso.datetime(),
       endsAt: z.iso.datetime(),
+      canRemove: z.boolean(),
       language: z.string(),
       format: z.enum(showtimeFormats),
       seatsTotal: z.number().int(),
@@ -138,17 +162,15 @@ export const checkInResultSchema = z.object({
   checkedInAt: z.iso.datetime().nullable(),
 });
 
-export const reviewBodySchema = z
+export const partnerStatusBodySchema = z
   .object({
-    status: z.enum(['approved', 'rejected', 'suspended']),
+    status: z.enum(partnerStatuses),
     note: z.string().trim().max(300).default(''),
   })
   .refine(({ status, note }) => status === 'approved' || note.length > 0, {
     message: 'Give a reason',
     path: ['note'],
   });
-
-export const cinemaReviewBodySchema = z.object({ approve: z.boolean() });
 
 export const adminPartnersSchema = z.object({
   partners: z.array(
@@ -178,6 +200,8 @@ export const adminPartnersSchema = z.object({
 export type CinemaInput = z.infer<typeof cinemaInputSchema>;
 export type AddPartnerBody = z.infer<typeof addPartnerBodySchema>;
 export type ScreenInput = z.infer<typeof screenInputSchema>;
+export type ScreenUpdate = z.infer<typeof screenUpdateSchema>;
+export type ScreenDetails = z.infer<typeof screenDetailsSchema>;
 export type InviteBody = z.infer<typeof inviteBodySchema>;
 export type ShowInput = z.infer<typeof showInputSchema>;
 export type Partner = z.infer<typeof partnerSchema>;
@@ -185,6 +209,6 @@ export type PartnerCinema = z.infer<typeof partnerCinemaSchema>;
 export type CinemaDay = z.infer<typeof cinemaDaySchema>;
 export type Created = z.infer<typeof createdSchema>;
 export type CheckInResult = z.infer<typeof checkInResultSchema>;
-export type ReviewBody = z.infer<typeof reviewBodySchema>;
+export type PartnerStatusBody = z.infer<typeof partnerStatusBodySchema>;
 export type AdminPartners = z.infer<typeof adminPartnersSchema>;
 export type AdminPartner = AdminPartners['partners'][number];

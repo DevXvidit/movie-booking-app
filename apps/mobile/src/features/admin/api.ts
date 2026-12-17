@@ -3,8 +3,9 @@ import {
   createdSchema,
   type AddPartnerBody,
   type AdminPartner,
+  type CinemaInput,
   type Created,
-  type ReviewBody,
+  type PartnerStatusBody,
 } from '@movie-booking/shared';
 
 import { apiCommand, apiGet, apiSend } from '@/api/client';
@@ -18,10 +19,12 @@ export function addPartner(body: AddPartnerBody): Promise<Created> {
   return apiSend('POST', '/admin/partners', body, createdSchema);
 }
 
-export function reviewPartner({ id, ...body }: ReviewBody & { id: string }): Promise<void> {
-  return apiCommand('POST', `/admin/partners/${encodeURIComponent(id)}/review`, body);
+const partnerPath = (id: string) => `/admin/partners/${encodeURIComponent(id)}`;
+
+export function addCinema(partnerId: string, body: CinemaInput): Promise<Created> {
+  return apiSend('POST', `${partnerPath(partnerId)}/cinemas`, body, createdSchema);
 }
 
-export function reviewCinema({ id, approve }: { id: string; approve: boolean }): Promise<void> {
-  return apiCommand('POST', `/admin/cinemas/${encodeURIComponent(id)}/review`, { approve });
+export function setPartnerStatus(partnerId: string, body: PartnerStatusBody): Promise<void> {
+  return apiCommand('PATCH', `${partnerPath(partnerId)}/status`, body);
 }

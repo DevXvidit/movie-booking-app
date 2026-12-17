@@ -2,7 +2,7 @@ import { and, eq, inArray, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { Database } from '@/db/client';
-import { bookings, bookingSeats, payments, seatHolds, showtimeSeats, tickets } from '@/db/schema';
+import { bookings, bookingSeats, payments, seatHolds, showtimes, showtimeSeats, tickets } from '@/db/schema';
 import { newTicketCode } from '@/features/bookings/codes';
 import type { PaymentProvider, ProviderPayment } from '@/features/payments/razorpay';
 import { lockSeats } from '@/features/seats/lock';
@@ -47,7 +47,12 @@ export function createSettlement(db: Database, provider: PaymentProvider, publis
       const seatIds = bought.map(({ seatId }) => seatId);
       const theseSeats = and(eq(showtimeSeats.showtimeId, showtimeId), inArray(showtimeSeats.seatId, seatIds));
       const locked = await lockSeats(tx, theseSeats);
+      const [show] = await tx
+        .select({ status: showtimes.status })
+        .from(showtimes)
+        .where(eq(showtimes.id, showtimeId));
       const confirmed =
+        show?.status === 'scheduled' &&
         locked.length === seatIds.length &&
         locked.every((seat) => seat.status === 'available' || seat.holdId === holdId);
 

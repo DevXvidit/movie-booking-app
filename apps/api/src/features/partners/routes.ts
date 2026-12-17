@@ -1,18 +1,21 @@
 import {
   checkInBodySchema,
-  cinemaInputSchema,
+  cinemaShowParamsSchema,
   dayQuerySchema,
   idParamsSchema,
   inviteBodySchema,
   memberParamsSchema,
   memberRoleBodySchema,
   screenInputSchema,
+  screenParamsSchema,
+  screenUpdateSchema,
   showInputSchema,
   type CheckInResult,
   type CinemaDay,
   type CityList,
   type Created,
   type Partner,
+  type ScreenDetails,
 } from '@movie-booking/shared';
 import { Router } from 'express';
 
@@ -44,12 +47,6 @@ export function partnerRoutes({ auth, partners, venues, checkIn }: PartnerRoutes
     res.json(body);
   });
 
-  router.post('/partners/:id/cinemas', loggedIn, async (req, res) => {
-    const { id } = idParamsSchema.parse(req.params);
-    const body: Created = await partners.addCinema(authLocals(res).user, id, cinemaInputSchema.parse(req.body));
-    res.status(201).json(body);
-  });
-
   router.post('/partners/:id/members', loggedIn, async (req, res) => {
     const { id } = idParamsSchema.parse(req.params);
     await partners.invite(authLocals(res).user, id, inviteBodySchema.parse(req.body));
@@ -75,6 +72,24 @@ export function partnerRoutes({ auth, partners, venues, checkIn }: PartnerRoutes
     res.status(201).json(body);
   });
 
+  router.get('/cinemas/:id/screens/:screenId', loggedIn, async (req, res) => {
+    const { id, screenId } = screenParamsSchema.parse(req.params);
+    const body: ScreenDetails = await venues.screen(authLocals(res).user, id, screenId);
+    res.json(body);
+  });
+
+  router.patch('/cinemas/:id/screens/:screenId', loggedIn, async (req, res) => {
+    const { id, screenId } = screenParamsSchema.parse(req.params);
+    await venues.updateScreen(authLocals(res).user, id, screenId, screenUpdateSchema.parse(req.body));
+    res.status(204).end();
+  });
+
+  router.delete('/cinemas/:id/screens/:screenId', loggedIn, async (req, res) => {
+    const { id, screenId } = screenParamsSchema.parse(req.params);
+    await venues.removeScreen(authLocals(res).user, id, screenId);
+    res.status(204).end();
+  });
+
   router.get('/cinemas/:id/day', loggedIn, async (req, res) => {
     const { id } = idParamsSchema.parse(req.params);
     const { date } = dayQuerySchema.parse(req.query);
@@ -86,6 +101,12 @@ export function partnerRoutes({ auth, partners, venues, checkIn }: PartnerRoutes
     const { id } = idParamsSchema.parse(req.params);
     const body: Created = await venues.addShow(authLocals(res).user, id, showInputSchema.parse(req.body));
     res.status(201).json(body);
+  });
+
+  router.delete('/cinemas/:id/showtimes/:showtimeId', loggedIn, async (req, res) => {
+    const { id, showtimeId } = cinemaShowParamsSchema.parse(req.params);
+    await venues.removeShow(authLocals(res).user, id, showtimeId);
+    res.status(204).end();
   });
 
   router.post('/tickets/check-in', loggedIn, async (req, res) => {

@@ -14,7 +14,7 @@ const citySchema = z.object({
   state: z.string(),
 });
 
-const customerCitySchema = citySchema.extend({ hasCinemas: z.boolean() });
+const customerCitySchema = citySchema.extend({ hasCinemas: z.boolean(), cinemaCount: z.number().int() });
 
 export const cityListSchema = z.object({ cities: z.array(citySchema) });
 export const customerCityListSchema = z.object({ cities: z.array(customerCitySchema) });

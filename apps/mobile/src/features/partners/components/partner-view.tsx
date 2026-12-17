@@ -49,7 +49,7 @@ function PartnerContent({ partner }: { partner: Partner }) {
       {status === 'approved' ? null : (
         <Card>
           <AppText variant="subheading">{t(`work.status.${status}`)}</AppText>
-          <AppText>{t(`partner.notice.${status}`)}</AppText>
+          <AppText>{t('partner.suspendedNotice')}</AppText>
           {reviewNote ? <AppText color="textMuted">{t('partner.reason', { reason: reviewNote })}</AppText> : null}
         </Card>
       )}
@@ -57,13 +57,6 @@ function PartnerContent({ partner }: { partner: Partner }) {
       {cinemas.map((cinema) => (
         <PartnerCinemaCard key={cinema.id} partnerId={id} cinema={cinema} />
       ))}
-      {ownerCanChange ? (
-        <Button
-          variant="secondary"
-          label={t('partner.addCinema')}
-          onPress={() => openScreen({ pathname: '/partners/[id]/add-cinema', params: { id } })}
-        />
-      ) : null}
       {myRole === 'owner' ? (
         <TeamMenu partnerId={id} members={members} canChange={ownerCanChange} />
       ) : null}

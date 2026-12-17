@@ -9,7 +9,7 @@
 | **Partner owner** | Runs the cinema company the admin added for them: sets up screens and shows, invites staff, sees sales |
 | **Partner manager** | Manages screens, shows and prices |
 | **Partner staff** | Scans tickets at the door |
-| **Platform admin** (us) | Approves or rejects cinema companies and cinemas, can suspend them |
+| **Platform admin** (us) | Adds cinema companies and their cinemas, can suspend a company |
 
 Everyone uses the same mobile app. Partner and admin screens appear only for people with that role.
 
@@ -18,9 +18,9 @@ Everyone uses the same mobile app. Partner and admin screens appear only for peo
 **Admin adds the cinema company → owner logs in → cinema adds screens and shows → customer picks a show → holds seats (8 min) → pays → webhook confirms → QR ticket → staff scan it at the door.**
 
 ### Part 1: A cinema joins
-1. **Add the company.** A cinema contacts us outside the app. The platform admin opens **Manage cinemas → Add a cinema company** and enters the company, the owner's email and the first cinema (name, city, address). It is approved at once. Normal users have no way to register a cinema.
-2. **Owner logs in.** The owner logs in with that email and sees their company under Profile. A cinema the owner adds later is `pending` until the admin approves it.
-3. **Screens.** The owner adds a screen ("Audi 1") from a **layout template**: rows, seats per row, a seat type for each row (regular, premium, recliner) and aisle positions. The server creates every seat.
+1. **Add the company.** A cinema contacts us outside the app. The platform admin opens **Manage cinemas → Add a cinema company** and enters the company, the owner's email and the first cinema (name, city, address). It opens at once. Normal users have no way to register a cinema, and more cinemas are added by the admin too.
+2. **Owner logs in.** The owner logs in with that email and sees their company under Profile.
+3. **Screens.** The owner adds a screen ("Audi 1") from a **layout template**: rows, seats per row, a seat type for each row (regular, premium, recliner) and aisle positions. The server creates every seat. A screen can be renamed, changed or removed later (added 2026-12-17; rules in `database.md`).
 4. **Team.** The owner adds people by email as **manager** or **staff**, and can change their role or remove them later (added 2026-12-16).
 5. **Showtimes.** A manager picks a **movie** (from the TMDB catalog, never typed in), a **screen**, a **date and time in the cinema's local time**, a **language** and a **format** (2D, 3D, IMAX, 4DX), and a **price for each seat type**. The server refuses a show that overlaps another on the same screen. Saving the show creates every seat for it as `available`. Customers can now see it.
 
@@ -41,7 +41,7 @@ Everyone uses the same mobile app. Partner and admin screens appear only for peo
 | Topic | Decision |
 |---|---|
 | Business model | A marketplace. Only the platform admin adds cinema companies; customers can't register one and don't see any cinema tools (changed 2026-12-16) |
-| Approval | Both the partner and every new cinema need a platform admin's approval |
+| Approval | None. Only the platform admin adds companies and cinemas (changed 2026-12-17) |
 | Seat types | One fixed list for the whole platform: regular, premium, recliner |
 | Staff | Belong to the whole partner, not to single cinemas |
 | Fees | Customers pay a convenience fee; partners pay a commission. Both are recorded only (test mode, no payouts) |

@@ -6,7 +6,7 @@ Postgres on Supabase, through Drizzle. Table and column names are snake_case (se
 
 ## 1. The model in one picture
 
-The app is a **marketplace**, like BookMyShow. A platform admin adds cinema companies (**partners**), and only approved ones appear to customers.
+The app is a **marketplace**, like BookMyShow. A platform admin adds cinema companies (**partners**), and customers see them until the admin suspends them.
 
 ```mermaid
 erDiagram
@@ -35,10 +35,10 @@ erDiagram
 | Role | Where it is stored | Can do |
 |---|---|---|
 | **Customer** | `users.platform_role = 'customer'` (everyone by default) | Browse, book, cancel, see their tickets |
-| **Partner owner** | `partner_members.role = 'owner'` | Everything for their own partner: cinemas, screens, showtimes, prices, staff, sales. Doesn't scan tickets |
-| **Partner manager** | `partner_members.role = 'manager'` | Screens, showtimes, prices, sales, and scanning tickets. Can't add cinemas or staff |
+| **Partner owner** | `partner_members.role = 'owner'` | Everything for their own partner: screens, showtimes, prices, staff, sales. Can't add cinemas and doesn't scan tickets |
+| **Partner manager** | `partner_members.role = 'manager'` | Screens, showtimes, prices, sales, and scanning tickets. Can't add cinemas or change the team |
 | **Partner staff** | `partner_members.role = 'staff'` | Scan tickets at the door |
-| **Platform admin** | `users.platform_role = 'platform_admin'` | Approve, reject or suspend partners and cinemas; see everything |
+| **Platform admin** | `users.platform_role = 'platform_admin'` | Add partners and cinemas, suspend partners; see everything |
 
 One user can be a customer and a partner member at the same time: someone who works at a cinema can still book tickets.
 
@@ -46,19 +46,22 @@ One user can be a customer and a partner member at the same time: someone who wo
 
 1. Only a platform admin can add a company (changed 2026-12-16). They enter the company details, the owner's email and the first cinema. This creates the `partners` row (`approved`), a `cinemas` row (`active`), the owner in `partner_members`, and the owner's account if the email is new.
 2. A normal user sees nothing about cinemas in the app, and the API refuses them.
-3. The owner logs in with that email and adds screens, seat layouts and showtimes. A new cinema added later also starts as `pending` and needs approval, so nobody can list a fake venue.
+3. The owner logs in with that email and adds screens, seat layouts and showtimes. Only the platform admin can add another cinema to a company, and it opens right away (changed 2026-12-17: there is no approval step and owners can't add cinemas).
 4. **Customers see a cinema only when** its partner is `approved` **and** the cinema is `active`. A platform admin can `suspend` a partner: their shows disappear from customers, but tickets already sold stay valid.
 
 Details of the rules:
-- A person can own only one company that isn't rejected.
-- The `pending` and `rejected` company statuses stay for companies that need a review first; the seed has one (Starlight Screens).
-- Approving a company also opens its pending cinemas; rejecting it rejects them. Rejecting or suspending needs a reason, which the owner can read. A suspension can be lifted; a rejection is final.
+- A person can own only one company.
+- Suspending a company needs a reason, which the owner can read. The suspension can be lifted.
 - A cinema's time zone and currency come from its city's country (India: `Asia/Kolkata`, `INR`).
-- While a company isn't approved, its team can't change anything. Staff of a suspended company can still check in tickets.
+- While a company is suspended, its team can't change anything. Staff of a suspended company can still check in tickets.
 - The owner adds people by email. Someone without an account gets one, and logs in with that email.
 - Only the owner can change a person's role (manager or staff) or remove them. The owner can't be changed or removed. It takes effect on that person's next request, and tickets they checked in stay checked in.
 - A company can't have two cinemas with the same name in one city.
 - Shows can be added up to 60 days ahead. A show lasts the movie's runtime (150 minutes if unknown) plus 20 minutes of cleaning.
+- The owner and managers can manage screens and shows (added 2026-12-17):
+  - The name and formats of a screen can change any time, but a format that upcoming shows use can't be turned off.
+  - The seats can change only while the screen has no upcoming shows. The old screen is switched off and a new one with the same name takes its place, so old tickets keep their seats.
+  - Removing a show sets it to `cancelled`. Removing a screen sets `is_active` to false and removes its upcoming shows. Both are refused once someone has booked or is holding a seat. There is no refund flow for a cinema cancelling a sold show yet.
 - Check-in opens 3 hours before the show and closes when it ends. The booking must be `confirmed`.
 - A day's sales count confirmed bookings only, without the convenience fee.
 
@@ -115,10 +118,10 @@ Better Auth also needs `sessions` (one row per logged-in phone, 30 days), `accou
 | `display_name` | text | Shown in the app |
 | `contact_email`, `contact_phone` | text | |
 | `tax_id` | text, null | e.g. GSTIN. Optional for the demo |
-| `status` | enum `pending`, `approved`, `rejected`, `suspended` | |
-| `reviewed_by` | → users, null | The platform admin who decided |
+| `status` | enum `approved`, `suspended` | |
+| `reviewed_by` | → users, null | The platform admin who last changed the status |
 | `reviewed_at` | timestamptz, null | |
-| `review_note` | text, null | The reason for a rejection or suspension |
+| `review_note` | text, null | The reason for a suspension |
 | `commission_bps` | integer | The platform's cut in basis points (1000 = 10%). Recorded only; there are no real payouts in test mode |
 
 **`partner_members`**
@@ -146,7 +149,7 @@ Better Auth also needs `sessions` (one row per logged-in phone, 30 days), `accou
 | `latitude`, `longitude` | double, null | For "nearest first" later |
 | `time_zone` | text | IANA name, checked against the list of valid zones in zod |
 | `currency` | char(3) | `INR`. Every price at this cinema uses it |
-| `status` | enum `pending`, `active`, `inactive`, `rejected` | |
+| `status` | enum `active`, `inactive` | |
 | | | Index on `(city_id)` for active cinemas |
 
 ### 5.3 Screens and seats
@@ -158,8 +161,8 @@ Better Auth also needs `sessions` (one row per logged-in phone, 30 days), `accou
 | `name` | text | "Audi 1" |
 | `grid_rows`, `grid_cols` | smallint | The size of the seat map grid |
 | `formats` | enum array (`2d`, `3d`, `imax`, `4dx`) | What this screen can play |
-| `is_active` | boolean | |
-| | | **unique (cinema_id, name)**. Also **unique (id, cinema_id)**, used by the showtimes check below |
+| `is_active` | boolean | False once the cinema removes the screen or changes its seats. The row stays for old tickets |
+| | | **unique (cinema_id, name)** among active screens, so a removed screen's name can be used again. Also **unique (id, cinema_id)**, used by the showtimes check below |
 
 **`seats`**: one row per physical seat. This is the single source of truth for the layout; gaps and aisles are simply grid cells without a seat.
 | Column | Type | Notes |
@@ -245,7 +248,7 @@ The layout of a screen that has future showtimes can't be changed. That keeps so
 | | | **One active hold per user per show** (partial unique index) |
 | | | Index on `expires_at` for active holds, used by the expiry job |
 
-How a hold works (all in one transaction): `SELECT … FOR UPDATE` on the wanted `showtime_seats`. If any of them isn't `available`, stop with "seat just taken". Otherwise create the hold and mark the seats `held`. The first request gets the row lock and wins; the others wait a moment and then see `held`. Seats are always locked in `seat_id` order so two requests can't deadlock, and an advisory lock per user and show puts one person's double taps in line. Holding again for the same show replaces the old hold; if the new seats aren't free, the old hold stays. A job frees expired holds every 5 seconds.
+How a hold works (all in one transaction): `SELECT … FOR UPDATE` on the wanted `showtime_seats`. If any of them isn't `available`, stop with "seat just taken". Otherwise create the hold and mark the seats `held`. The first request gets the row lock and wins; the others wait a moment and then see `held`. Whether the show is still on sale is checked after the seats are locked, so a show can't be removed while someone takes a seat in it. Seats are always locked in `seat_id` order so two requests can't deadlock, and an advisory lock per user and show puts one person's double taps in line. Holding again for the same show replaces the old hold; if the new seats aren't free, the old hold stays. A job frees expired holds every 5 seconds.
 
 ### 5.6 Bookings, tickets and payments
 
@@ -322,14 +325,14 @@ Rules checked in the service code, inside the same transaction: at most 10 seats
 ## 7. Seed data (step 1)
 `npm run db:seed` wipes every table and loads:
 - All the cities in `db/cities.ts`. The demo cinemas are in Mumbai and Ahmedabad.
-- 6 users, all `@example.com`: a platform admin, the owners of the 3 partners, one staff member and a demo customer.
-- 3 partners: Silverline Cinemas and Lakeview Pictures (approved), Starlight Screens (pending, so the approval screen has something to show).
-- 3 active cinemas with 7 screens (104–220 seats each): regular rows at the front, premium at the back, a recliner row on the "Luxe" screens, aisles and row gaps. Plus 1 pending cinema.
+- 7 users: a platform admin, the owners of the 3 partners, a manager and a staff member of Silverline, and a demo customer. With `DEMO_EMAIL` set, the admin is that address and the others add a tag to it (`+owner`, `+manager`, `+staff`, `+lakeview`, `+starlight`, `+customer`), so every login code reaches one inbox. Without it they are `@example.com` addresses, whose codes are only logged.
+- 3 partners: Silverline Cinemas, Lakeview Pictures and Starlight Screens.
+- 3 cinemas with 7 screens (104–220 seats each): regular rows at the front, premium at the back, a recliner row on the "Luxe" screens, aisles and row gaps. Plus 1 cinema without screens (Starlight), to try adding one.
 - Movies: the seed keeps the synced TMDB movies and schedules the 8 most popular ones already released. Only when no movie has been synced does it add 6 placeholder movies (negative `tmdb_id`).
 - About 180 showtimes over the next 7 days at 10:00, 13:30, 17:00 and 20:30 cinema time (2D, 3D and IMAX), with prices for each seat type and about 24,000 `showtime_seats` rows. A slot is skipped when a long movie would still be playing.
 
 ## 8. Decisions (approved 2026-12-14)
-1. **Approval:** the partner and every new cinema need a platform admin's approval.
+1. **Approval:** none (changed 2026-12-17). Only a platform admin adds partners and cinemas, so nothing has to be approved.
 2. **Seat types:** one fixed list for the whole platform: regular, premium, recliner.
 3. **Staff:** belong to the whole partner.
 4. **Fees:** customers pay a convenience fee and partners pay a commission. Both are recorded only (test mode).

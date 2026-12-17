@@ -4,15 +4,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/ui/app-text';
+import { FilterChips } from '@/components/ui/filter-chips';
 import { IconButton } from '@/components/ui/icon-button';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/state-views';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
-import { searchCities } from '@/features/cities/city-search';
+import { openCitiesFirst, popularCities, searchCities } from '@/features/cities/city-search';
 import { CityRow } from '@/features/cities/components/city-row';
-import { CityTile } from '@/features/cities/components/city-tile';
 import { useCities } from '@/features/cities/hooks';
 import { useTheme } from '@/hooks/use-theme';
 import { selectionTick } from '@/lib/haptics';
@@ -27,10 +27,9 @@ export function CityChooser() {
   const choose = useCityStore((state) => state.choose);
   const { data, isError, refetch } = useCities();
   const isSearching = text.trim().length > 0;
-  const openCities = data?.filter(({ hasCinemas }) => hasCinemas) ?? [];
+  const popular = popularCities(data ?? []);
 
   const pick = (slug: string) => {
-    selectionTick();
     choose(slug);
     closeScreen();
   };
@@ -56,7 +55,7 @@ export function CityChooser() {
         </View>
         {data ? (
           <FlatList
-            data={searchCities(data, text)}
+            data={searchCities(openCitiesFirst(data), text)}
             keyExtractor={({ slug }) => slug}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
@@ -64,20 +63,15 @@ export function CityChooser() {
             ListHeaderComponent={
               isSearching ? undefined : (
                 <View style={styles.sections}>
-                  {openCities.length > 0 ? (
-                    <>
-                      <SectionHeader title={t('city.openNow')} />
-                      <View style={styles.tiles}>
-                        {openCities.map((city) => (
-                          <CityTile
-                            key={city.slug}
-                            city={city}
-                            selected={city.slug === chosen}
-                            onPress={() => pick(city.slug)}
-                          />
-                        ))}
-                      </View>
-                    </>
+                  {popular.length > 0 ? (
+                    <View style={styles.popular}>
+                      <SectionHeader title={t('city.popular')} />
+                      <FilterChips
+                        options={popular.map(({ slug, name }) => ({ value: slug, label: name }))}
+                        selected={chosen}
+                        onChange={(slug) => (slug ? pick(slug) : closeScreen())}
+                      />
+                    </View>
                   ) : null}
                   <SectionHeader title={t('city.all')} />
                 </View>
@@ -85,14 +79,21 @@ export function CityChooser() {
             }
             ListEmptyComponent={<AppText color="textMuted">{t('city.noMatch')}</AppText>}
             renderItem={({ item }) => (
-              <CityRow city={item} selected={item.slug === chosen} onPress={() => pick(item.slug)} />
+              <CityRow
+                city={item}
+                selected={item.slug === chosen}
+                onPress={() => {
+                  selectionTick();
+                  pick(item.slug);
+                }}
+              />
             )}
           />
         ) : isError ? (
           <ErrorState message={t('city.loadFailed')} onRetry={() => void refetch()} />
         ) : (
           <View accessible accessibilityLabel={t('city.loading')} style={styles.loading}>
-            <Skeleton height={96} />
+            <Skeleton height={44} />
             <Skeleton height={280} />
           </View>
         )}
@@ -107,6 +108,6 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, minHeight: 44 },
   list: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl * 2 },
   sections: { gap: Spacing.md, paddingTop: Spacing.sm },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md, marginBottom: Spacing.lg },
+  popular: { gap: Spacing.md, marginBottom: Spacing.md },
   loading: { gap: Spacing.xl, padding: Spacing.lg },
 });

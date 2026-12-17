@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, type ScrollViewInstance } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -18,7 +18,19 @@ export function DateStrip({ dates, value, onChange }: DateStripProps) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const strip = useRef<ScrollViewInstance>(null);
-  const isPlaced = useRef(false);
+  const positions = useRef(new Map<string, number>());
+  const shownDate = useRef<string>(undefined);
+
+  const show = (date: string, x: number) => {
+    shownDate.current = date;
+    strip.current?.scrollTo({ x: x - Spacing.lg, animated: false });
+  };
+
+  useEffect(() => {
+    const x = positions.current.get(value);
+    if (shownDate.current === undefined || shownDate.current === value || x === undefined) return;
+    show(value, x);
+  }, [value]);
 
   return (
     <ScrollView
@@ -40,13 +52,13 @@ export function DateStrip({ dates, value, onChange }: DateStripProps) {
             accessibilityState={{ selected }}
             accessibilityLabel={`${weekday} ${formatLocalDate(date, i18n.language)}`}
             onLayout={({ nativeEvent: { layout } }) => {
-              if (!selected || isPlaced.current) return;
-              isPlaced.current = true;
-              strip.current?.scrollTo({ x: layout.x - Spacing.lg, animated: false });
+              positions.current.set(date, layout.x);
+              if (selected && shownDate.current === undefined) show(date, layout.x);
             }}
             onPress={() => {
               if (selected) return;
               selectionTick();
+              shownDate.current = date;
               onChange(date);
             }}
             style={[styles.day, { backgroundColor: selected ? colors.primary : colors.surface }]}>

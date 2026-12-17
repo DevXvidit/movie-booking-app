@@ -1,10 +1,9 @@
-import { seatLayoutTemplateSchema } from '@movie-booking/shared';
+import { buildSeatsFromTemplate, seatLayoutTemplateSchema } from '@movie-booking/shared';
 
 import { saveCities } from '@/db/cities';
 import type { Database } from '@/db/client';
 import { cinemas, cities, partnerMembers, partners, screens, seats, users } from '@/db/schema';
 import { seedPartners, seedUsers, type SeedUserKey } from '@/db/seed/data';
-import { buildSeatsFromTemplate } from '@/features/screens/layout';
 
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
@@ -32,7 +31,6 @@ export async function seedVenues(tx: Transaction) {
   const now = new Date();
 
   for (const partner of seedPartners) {
-    const approved = partner.status === 'approved';
     const [row] = await tx
       .insert(partners)
       .values({
@@ -40,16 +38,15 @@ export async function seedVenues(tx: Transaction) {
         displayName: partner.displayName,
         contactEmail: seedUsers[partner.owner].email,
         contactPhone: '+91 98200 00000',
-        status: partner.status,
-        reviewedBy: approved ? userId('admin') : null,
-        reviewedAt: approved ? now : null,
+        reviewedBy: userId('admin'),
+        reviewedAt: now,
       })
       .returning({ id: partners.id });
     const partnerId = row!.id;
 
     await tx.insert(partnerMembers).values([
       { partnerId, userId: userId(partner.owner), role: 'owner' as const },
-      ...partner.staff.map((key) => ({ partnerId, userId: userId(key), role: 'staff' as const })),
+      ...partner.team.map(({ user, role }) => ({ partnerId, userId: userId(user), role })),
     ]);
 
     for (const cinema of partner.cinemas) {
@@ -64,7 +61,6 @@ export async function seedVenues(tx: Transaction) {
           longitude: cinema.longitude,
           timeZone: 'Asia/Kolkata',
           currency: 'INR',
-          status: cinema.status,
         })
         .returning({ id: cinemas.id, timeZone: cinemas.timeZone });
 

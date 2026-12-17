@@ -29,6 +29,20 @@
       "when": 1797351371215,
       "tag": "0003_auth_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797525344146,
+      "tag": "0004_admin_only_cinemas",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797527781900,
+      "tag": "0005_screens_open_name",
+      "breakpoints": true
     }
   ]
 }

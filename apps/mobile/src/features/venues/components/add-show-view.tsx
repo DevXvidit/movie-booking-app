@@ -1,4 +1,3 @@
-import { MAX_SHOW_DAYS_AHEAD } from '@movie-booking/shared';
 import { useTranslation } from 'react-i18next';
 
 import { Screen } from '@/components/ui/screen';
@@ -8,7 +7,6 @@ import { ErrorState } from '@/components/ui/state-views';
 import { usePartner } from '@/features/partners/hooks';
 import { AddShowForm } from '@/features/venues/components/add-show-form';
 import { useCinemaDay } from '@/features/venues/hooks';
-import { nextLocalDates } from '@/lib/dates';
 
 type AddShowViewProps = { partnerId: string; cinemaId: string; date?: string };
 
@@ -24,7 +22,7 @@ export function AddShowView({ partnerId, cinemaId, date }: AddShowViewProps) {
       {cinema && day.data ? (
         <AddShowForm
           cinema={cinema}
-          dates={nextLocalDates(day.data.today, MAX_SHOW_DAYS_AHEAD)}
+          today={day.data.today}
           initialDate={date ?? day.data.today}
           timeZone={day.data.timeZone}
           currency={day.data.currency}

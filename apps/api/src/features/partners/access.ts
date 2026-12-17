@@ -16,10 +16,10 @@ export function requireMember(
   return membership;
 }
 
-export function requireApprovedMember(user: CurrentUser, partnerId: string, roles: Membership['role'][]): Membership {
+export function requireActiveMember(user: CurrentUser, partnerId: string, roles: Membership['role'][]): Membership {
   const membership = requireMember(user, partnerId, roles);
   if (membership.partnerStatus !== 'approved') {
-    throw new AppError(409, 'partner_not_approved', 'This company is not approved');
+    throw new AppError(409, 'partner_suspended', 'This company is suspended');
   }
   return membership;
 }
@@ -27,9 +27,7 @@ export function requireApprovedMember(user: CurrentUser, partnerId: string, role
 export function partnersToScanFor(user: CurrentUser): string[] {
   const doorTeams = user.memberships.filter(({ role }) => role !== 'owner');
   if (doorTeams.length === 0) throw notAllowed();
-  return doorTeams
-    .filter(({ partnerStatus }) => partnerStatus === 'approved' || partnerStatus === 'suspended')
-    .map(({ partnerId }) => partnerId);
+  return doorTeams.map(({ partnerId }) => partnerId);
 }
 
 export function requirePlatformAdmin(user: CurrentUser) {

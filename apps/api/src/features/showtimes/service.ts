@@ -28,18 +28,19 @@ const hasPrice = sql`exists (
   select 1 from showtime_prices sp where sp.showtime_id = "showtimes"."id"
 )`;
 
-const hasCinemas = sql<boolean>`exists (
-  select 1 from cinemas c join partners p on p.id = c.partner_id
+const cinemaCount = sql<number>`(
+  select count(*)::int from cinemas c join partners p on p.id = c.partner_id
   where c.city_id = "cities"."id" and c.status = 'active' and p.status = 'approved'
 )`;
 
 export function createShowtimesService(db: Database): ShowtimesService {
   return {
-    cities() {
-      return db
-        .select({ slug: cities.slug, name: cities.name, state: cities.state, hasCinemas })
+    async cities() {
+      const rows = await db
+        .select({ slug: cities.slug, name: cities.name, state: cities.state, cinemaCount })
         .from(cities)
         .orderBy(asc(cities.name));
+      return rows.map((city) => ({ ...city, hasCinemas: city.cinemaCount > 0 }));
     },
 
     async dates(movieId, citySlug) {

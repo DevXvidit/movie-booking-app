@@ -3,23 +3,30 @@ import {
   type CinemaDay,
   type Created,
   type CurrentUser,
+  type ScreenDetails,
   type ScreenInput,
+  type ScreenUpdate,
   type ShowInput,
 } from '@movie-booking/shared';
 import { and, asc, eq, gte, lt, sql } from 'drizzle-orm';
 
 import type { Database } from '@/db/client';
-import { cinemas, movies, screens, seats, showtimePrices, showtimes } from '@/db/schema';
-import { requireApprovedMember, requireMember } from '@/features/partners/access';
-import { buildSeatsFromTemplate } from '@/features/screens/layout';
+import { movies, screens, seats, showtimePrices, showtimes } from '@/db/schema';
+import { cinemaToChange, cinemaToRead } from '@/features/venues/cinema-access';
+import { createScreen, readScreen, retireScreen, saveScreen } from '@/features/venues/screens';
+import { cancelShows, isRunningOrAhead, lockScreen } from '@/features/venues/shows';
 import { AppError } from '@/lib/app-error';
-import { isDuplicateError, isOverlapError } from '@/lib/postgres-errors';
+import { isOverlapError } from '@/lib/postgres-errors';
 import { addLocalDays, localDateToday, localDayRange, localToUtc } from '@/lib/time';
 
 export type VenuesService = {
+  screen: (user: CurrentUser, cinemaId: string, screenId: string) => Promise<ScreenDetails>;
   addScreen: (user: CurrentUser, cinemaId: string, input: ScreenInput) => Promise<Created>;
+  updateScreen: (user: CurrentUser, cinemaId: string, screenId: string, input: ScreenUpdate) => Promise<void>;
+  removeScreen: (user: CurrentUser, cinemaId: string, screenId: string) => Promise<void>;
   day: (user: CurrentUser, cinemaId: string, date?: string) => Promise<CinemaDay>;
   addShow: (user: CurrentUser, cinemaId: string, input: ShowInput) => Promise<Created>;
+  removeShow: (user: CurrentUser, cinemaId: string, showtimeId: string) => Promise<void>;
 };
 
 const CLEANING_MINUTES = 20;
@@ -28,6 +35,13 @@ const FALLBACK_RUNTIME = 150;
 const seatCount = (status?: 'booked') => sql<number>`(
   select count(*)::int from showtime_seats ss
   where ss.showtime_id = "showtimes"."id" ${status ? sql`and ss.status = ${status}` : sql``}
+)`;
+
+const canRemove = sql<boolean>`(
+  "showtimes"."ends_at" > now() and not exists (
+    select 1 from showtime_seats ss
+    where ss.showtime_id = "showtimes"."id" and ss.status = 'booked'
+  )
 )`;
 
 const salesMinor = sql<number>`(
@@ -41,52 +55,29 @@ const commissionMinor = sql<number>`(
 )`;
 
 export function createVenuesService(db: Database): VenuesService {
-  async function findCinema(cinemaId: string) {
-    const [cinema] = await db
-      .select({
-        partnerId: cinemas.partnerId,
-        status: cinemas.status,
-        timeZone: cinemas.timeZone,
-        currency: cinemas.currency,
-      })
-      .from(cinemas)
-      .where(eq(cinemas.id, cinemaId));
-    if (!cinema) throw new AppError(403, 'not_allowed', 'You do not have access to this');
-    return cinema;
-  }
-
-  async function cinemaToChange(user: CurrentUser, cinemaId: string) {
-    const cinema = await findCinema(cinemaId);
-    requireApprovedMember(user, cinema.partnerId, ['owner', 'manager']);
-    if (cinema.status !== 'active') throw new AppError(409, 'cinema_not_active', 'This cinema is not approved yet');
-    return cinema;
-  }
-
   return {
-    async addScreen(user, cinemaId, { name, formats, layout }) {
-      await cinemaToChange(user, cinemaId);
-      const { gridRows, gridCols, seats: layoutSeats } = buildSeatsFromTemplate(layout);
-      try {
-        return await db.transaction(async (tx) => {
-          const [screen] = await tx
-            .insert(screens)
-            .values({ cinemaId, name, gridRows, gridCols, formats: [...new Set(formats)] })
-            .returning({ id: screens.id });
-          if (!screen) throw new Error('The screen was not created');
-          await tx.insert(seats).values(layoutSeats.map((seat) => ({ ...seat, screenId: screen.id })));
-          return screen;
-        });
-      } catch (error) {
-        if (isDuplicateError(error)) {
-          throw new AppError(409, 'screen_name_taken', 'This cinema already has a screen with that name');
-        }
-        throw error;
-      }
+    async screen(user, cinemaId, screenId) {
+      await cinemaToRead(db, user, cinemaId);
+      return readScreen(db, cinemaId, screenId);
+    },
+
+    async addScreen(user, cinemaId, input) {
+      await cinemaToChange(db, user, cinemaId);
+      return createScreen(db, cinemaId, input);
+    },
+
+    async updateScreen(user, cinemaId, screenId, input) {
+      await cinemaToChange(db, user, cinemaId);
+      await saveScreen(db, cinemaId, screenId, input);
+    },
+
+    async removeScreen(user, cinemaId, screenId) {
+      await cinemaToChange(db, user, cinemaId);
+      await retireScreen(db, cinemaId, screenId);
     },
 
     async day(user, cinemaId, date) {
-      const { partnerId, timeZone, currency } = await findCinema(cinemaId);
-      requireMember(user, partnerId, ['owner', 'manager']);
+      const { timeZone, currency } = await cinemaToRead(db, user, cinemaId);
       const today = localDateToday(timeZone);
       const day = date ?? today;
       const { start, end } = localDayRange(day, timeZone);
@@ -95,11 +86,13 @@ export function createVenuesService(db: Database): VenuesService {
         .select({
           id: showtimes.id,
           movieTitle: movies.title,
+          screenId: showtimes.screenId,
           screenName: screens.name,
           startsAt: showtimes.startsAt,
           endsAt: showtimes.endsAt,
           language: showtimes.language,
           format: showtimes.format,
+          canRemove,
           seatsTotal: seatCount(),
           seatsSold: seatCount('booked'),
           salesMinor,
@@ -132,41 +125,36 @@ export function createVenuesService(db: Database): VenuesService {
     },
 
     async addShow(user, cinemaId, { movieId, screenId, date, time, language, format, prices }) {
-      const { timeZone } = await cinemaToChange(user, cinemaId);
+      const { timeZone } = await cinemaToChange(db, user, cinemaId);
       const startsAt = localToUtc(date, time, timeZone);
       if (startsAt <= new Date()) throw new AppError(400, 'show_in_past', 'Pick a time that has not passed');
       if (date > addLocalDays(localDateToday(timeZone), MAX_SHOW_DAYS_AHEAD)) {
         throw new AppError(400, 'show_too_far', `Shows can be added up to ${MAX_SHOW_DAYS_AHEAD} days ahead`);
       }
 
-      const [screen] = await db
-        .select({ formats: screens.formats })
-        .from(screens)
-        .where(and(eq(screens.id, screenId), eq(screens.cinemaId, cinemaId), eq(screens.isActive, true)));
-      if (!screen) throw new AppError(400, 'unknown_screen', 'Pick a screen of this cinema');
-      if (!screen.formats.includes(format)) {
-        throw new AppError(400, 'format_not_supported', 'This screen cannot play that format');
-      }
       const [movie] = await db
         .select({ runtimeMinutes: movies.runtimeMinutes })
         .from(movies)
         .where(eq(movies.id, movieId));
       if (!movie) throw new AppError(400, 'unknown_movie', 'Pick a movie from the list');
 
-      const types = await db
-        .selectDistinct({ seatType: seats.seatType })
-        .from(seats)
-        .where(eq(seats.screenId, screenId));
-      const priceRows = types.map(({ seatType }) => {
-        const priceMinor = prices[seatType];
-        if (!priceMinor) throw new AppError(400, 'price_missing', `Set a price for ${seatType} seats`);
-        return { seatType, priceMinor };
-      });
-
       const minutes = (movie.runtimeMinutes ?? FALLBACK_RUNTIME) + CLEANING_MINUTES;
       const endsAt = new Date(startsAt.getTime() + minutes * 60_000);
       try {
         return await db.transaction(async (tx) => {
+          const screen = await lockScreen(tx, cinemaId, screenId);
+          if (!screen.formats.includes(format)) {
+            throw new AppError(400, 'format_not_supported', 'This screen cannot play that format');
+          }
+          const types = await tx
+            .selectDistinct({ seatType: seats.seatType })
+            .from(seats)
+            .where(eq(seats.screenId, screenId));
+          const priceRows = types.map(({ seatType }) => {
+            const priceMinor = prices[seatType];
+            if (!priceMinor) throw new AppError(400, 'price_missing', `Set a price for ${seatType} seats`);
+            return { seatType, priceMinor };
+          });
           const [show] = await tx
             .insert(showtimes)
             .values({ movieId, screenId, cinemaId, startsAt, endsAt, language, format })
@@ -185,6 +173,18 @@ export function createVenuesService(db: Database): VenuesService {
         }
         throw error;
       }
+    },
+
+    async removeShow(user, cinemaId, showtimeId) {
+      await cinemaToChange(db, user, cinemaId);
+      await db.transaction(async (tx) => {
+        const [show] = await tx
+          .select({ id: showtimes.id })
+          .from(showtimes)
+          .where(and(eq(showtimes.id, showtimeId), eq(showtimes.cinemaId, cinemaId), isRunningOrAhead));
+        if (!show) throw new AppError(404, 'show_not_found', 'This show is over or was already removed');
+        await cancelShows(tx, [show.id], () => new AppError(409, 'show_has_tickets', 'Tickets are sold for this show'));
+      });
     },
   };
 }
