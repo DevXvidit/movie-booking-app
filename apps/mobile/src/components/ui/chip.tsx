@@ -8,19 +8,12 @@ export function Chip({ label }: { label: string }) {
   const { colors } = useTheme();
 
   return (
-    <View style={[styles.chip, { borderColor: colors.border }]}>
-      <AppText variant="caption" color="textMuted">
-        {label}
-      </AppText>
+    <View style={[styles.chip, { backgroundColor: colors.surfaceMuted }]}>
+      <AppText variant="caption">{label}</AppText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  chip: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 2,
-    borderRadius: Radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
+  chip: { paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: Radius.pill },
 });

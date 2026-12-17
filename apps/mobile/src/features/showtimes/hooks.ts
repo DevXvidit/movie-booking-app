@@ -1,13 +1,8 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 
-import { fetchCities, fetchShowtime, fetchShowtimeDates, fetchShowtimes } from '@/features/showtimes/api';
+import { fetchShowtime, fetchShowtimeDates, fetchShowtimes } from '@/features/showtimes/api';
 
-const ONE_HOUR = 60 * 60 * 1000;
 const THIRTY_SECONDS = 30 * 1000;
-
-export function useCities() {
-  return useQuery({ queryKey: ['cities'], queryFn: fetchCities, staleTime: ONE_HOUR });
-}
 
 export function useShowtimeDates(movieId: string, city: string | undefined) {
   return useQuery({

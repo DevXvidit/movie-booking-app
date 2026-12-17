@@ -1,13 +1,8 @@
-import type { DimensionValue } from 'react-native';
+import { StyleSheet, type DimensionValue } from 'react-native';
 import Animated, { useReducedMotion, type CSSAnimationProperties } from 'react-native-reanimated';
 
-import { Radius } from '@/constants/theme';
+import { Gradients, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-
-const pulse = {
-  from: { opacity: 1 },
-  to: { opacity: 0.45 },
-};
 
 type SkeletonProps = {
   height: number;
@@ -24,18 +19,20 @@ export function Skeleton({ height, width = '100%', radius = Radius.lg, accessibi
     <Animated.View
       accessible={Boolean(accessibilityLabel)}
       accessibilityLabel={accessibilityLabel}
-      style={[
-        { height, width, borderRadius: radius, backgroundColor: colors.surface },
-        !reducedMotion && pulseAnimation,
-      ]}
-    />
+      style={[styles.block, { height, width, borderRadius: radius, backgroundColor: colors.surface }]}>
+      {reducedMotion ? null : <Animated.View style={[StyleSheet.absoluteFill, styles.shine, sweep]} />}
+    </Animated.View>
   );
 }
 
-const pulseAnimation: CSSAnimationProperties = {
-  animationName: pulse,
-  animationDuration: 900,
+const sweep: CSSAnimationProperties = {
+  animationName: { from: { transform: [{ translateX: '-100%' }] }, to: { transform: [{ translateX: '100%' }] } },
+  animationDuration: 1400,
   animationIterationCount: 'infinite',
-  animationDirection: 'alternate',
-  animationTimingFunction: 'ease-in-out',
+  animationTimingFunction: 'linear',
 };
+
+const styles = StyleSheet.create({
+  block: { overflow: 'hidden' },
+  shine: { backgroundImage: Gradients.shine },
+});

@@ -9,11 +9,16 @@ import { Spacing } from '@/constants/theme';
 import { authErrorMessage } from '@/features/auth/errors';
 import { useUpdateName } from '@/features/auth/hooks';
 
-export function NameForm() {
+type NameFormProps = { initialName: string; onSaved: () => void };
+
+export function NameForm({ initialName, onSaved }: NameFormProps) {
   const { t } = useTranslation();
   const updateName = useUpdateName();
-  const { control, handleSubmit } = useForm({ defaultValues: { name: '' } });
-  const submit = handleSubmit(({ name }) => updateName.mutate(userNameSchema.parse(name)));
+  const { control, handleSubmit } = useForm({ defaultValues: { name: initialName } });
+  const submit = handleSubmit(({ name }) => {
+    if (updateName.isPending) return;
+    updateName.mutate(userNameSchema.parse(name), { onSuccess: onSaved });
+  });
 
   return (
     <View style={styles.form}>

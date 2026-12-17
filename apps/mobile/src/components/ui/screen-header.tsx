@@ -9,20 +9,22 @@ export function ScreenHeader({ title, subtitle }: { title: string; subtitle?: st
     <View style={styles.row}>
       <BackButton />
       <View style={styles.text}>
-        <AppText variant="subheading" accessibilityRole="header" numberOfLines={1}>
+        <AppText variant="subheading" align="center" accessibilityRole="header" numberOfLines={1}>
           {title}
         </AppText>
         {subtitle ? (
-          <AppText variant="caption" color="textMuted" numberOfLines={1}>
+          <AppText variant="caption" color="textMuted" align="center" numberOfLines={1}>
             {subtitle}
           </AppText>
         ) : null}
       </View>
+      <View style={styles.balance} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginTop: Spacing.lg, minHeight: 44 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginTop: Spacing.md, minHeight: 48 },
   text: { flex: 1 },
+  balance: { width: 44 },
 });

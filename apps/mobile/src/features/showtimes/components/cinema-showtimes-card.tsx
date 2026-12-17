@@ -35,7 +35,7 @@ export function CinemaShowtimesCard({ cinema }: { cinema: CinemaShowtimes }) {
               disabled={soldOut}
               onPress={() => openScreen({ pathname: '/showtimes/[id]', params: { id: show.id } })}
               style={[styles.time, { borderColor: colors.border }]}>
-              <AppText variant="label" color={soldOut ? 'textMuted' : 'primary'}>
+              <AppText variant="label" color={soldOut ? 'textMuted' : 'accent'}>
                 {formatShowTime(show.startsAt, cinema.timeZone, i18n.language)}
               </AppText>
               <AppText variant="caption" color="textMuted">

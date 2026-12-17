@@ -1,19 +1,12 @@
 import {
-  cityListSchema,
   showtimeDatesSchema,
   showtimeDetailsSchema,
   showtimeListSchema,
   type CinemaShowtimes,
-  type City,
   type ShowtimeDetails,
 } from '@movie-booking/shared';
 
 import { apiGet } from '@/api/client';
-
-export async function fetchCities(): Promise<City[]> {
-  const { cities } = await apiGet('/cities', cityListSchema);
-  return cities;
-}
 
 export async function fetchShowtimeDates(movieId: string, city: string): Promise<string[]> {
   const { dates } = await apiGet(

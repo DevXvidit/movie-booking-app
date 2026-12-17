@@ -1,42 +1,29 @@
+import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useTranslation } from 'react-i18next';
 
-import { TabIcon } from '@/components/tab-icon';
+import { FloatingTabBar } from '@/components/floating-tab-bar';
 import { useTheme } from '@/hooks/use-theme';
+import { useCityStore } from '@/store/city';
+import { useWelcomeStore } from '@/store/welcome';
 
 export default function TabsLayout() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const isWelcomed = useWelcomeStore((state) => state.isDone);
+  const hasCity = useCityStore((state) => state.slug !== null);
+
+  if (!isWelcomed) return <Redirect href="/welcome" />;
+  if (!hasCity) return <Redirect href="/city" />;
 
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        sceneStyle: { backgroundColor: colors.background },
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: t('tabs.movies'),
-          tabBarIcon: (props) => <TabIcon name="film-outline" activeName="film" {...props} />,
-        }}
-      />
-      <Tabs.Screen
-        name="tickets"
-        options={{
-          title: t('tabs.tickets'),
-          tabBarIcon: (props) => <TabIcon name="ticket-outline" activeName="ticket" {...props} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: t('tabs.profile'),
-          tabBarIcon: (props) => <TabIcon name="person-outline" activeName="person" {...props} />,
-        }}
-      />
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}>
+      <Tabs.Screen name="index" options={{ title: t('tabs.movies') }} />
+      <Tabs.Screen name="upcoming" options={{ title: t('tabs.upcoming') }} />
+      <Tabs.Screen name="tickets" options={{ title: t('tabs.tickets') }} />
+      <Tabs.Screen name="search" options={{ title: t('tabs.search') }} />
     </Tabs>
   );
 }

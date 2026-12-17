@@ -16,7 +16,7 @@ type MoviePosterProps = {
 export function MoviePoster({ path, size, label, width }: MoviePosterProps) {
   const { colors } = useTheme();
   const uri = tmdbImageUrl(path, size);
-  const frame = [styles.poster, { backgroundColor: colors.surfaceMuted }, width ? { width } : styles.fill];
+  const frame = [styles.poster, width !== undefined && width < 100 ? styles.small : null, { backgroundColor: colors.surfaceMuted }, width ? { width } : styles.fill];
 
   if (!uri) {
     return (
@@ -40,7 +40,8 @@ export function MoviePoster({ path, size, label, width }: MoviePosterProps) {
 }
 
 const styles = StyleSheet.create({
-  poster: { aspectRatio: 2 / 3, borderRadius: Radius.md, overflow: 'hidden' },
+  poster: { aspectRatio: 2 / 3, borderRadius: Radius.lg, overflow: 'hidden' },
+  small: { borderRadius: Radius.sm },
   fill: { width: '100%' },
   empty: { alignItems: 'center', justifyContent: 'center' },
 });

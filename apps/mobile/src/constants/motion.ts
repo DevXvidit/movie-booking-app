@@ -22,3 +22,5 @@ export const Stagger = {
 } as const;
 
 export const PressScale = 0.97;
+
+export const Shake = { stepMs: 55, offsets: [-8, 8, -5, 5, 0] } as const;

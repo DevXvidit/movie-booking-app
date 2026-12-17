@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, type ScrollViewInstance } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/ui/app-text';
@@ -16,9 +17,12 @@ type DateStripProps = {
 export function DateStrip({ dates, value, onChange }: DateStripProps) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const strip = useRef<ScrollViewInstance>(null);
+  const isPlaced = useRef(false);
 
   return (
     <ScrollView
+      ref={strip}
       horizontal
       accessibilityRole="tablist"
       accessibilityLabel={t('showtimes.date')}
@@ -35,6 +39,11 @@ export function DateStrip({ dates, value, onChange }: DateStripProps) {
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             accessibilityLabel={`${weekday} ${formatLocalDate(date, i18n.language)}`}
+            onLayout={({ nativeEvent: { layout } }) => {
+              if (!selected || isPlaced.current) return;
+              isPlaced.current = true;
+              strip.current?.scrollTo({ x: layout.x - Spacing.lg, animated: false });
+            }}
             onPress={() => {
               if (selected) return;
               selectionTick();

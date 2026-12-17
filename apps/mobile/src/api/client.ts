@@ -5,6 +5,8 @@ import { useSessionStore } from '@/store/session';
 
 export const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
+const TIMEOUT_MS = 30_000;
+
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 export class ApiError extends Error {
@@ -32,11 +34,14 @@ async function send(method: Method, path: string, body?: unknown, acceptStatuses
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   const response = await fetch(`${apiUrl}${path}`, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
+    signal: controller.signal,
+  }).finally(() => clearTimeout(timer));
   if (response.ok || acceptStatuses.includes(response.status)) return response;
 
   if (response.status === 401 && token && useSessionStore.getState().token === token) {
@@ -58,6 +63,6 @@ export async function apiSend<T>(method: 'POST' | 'PATCH', path: string, body: u
   return schema.parse(await response.json());
 }
 
-export async function apiCommand(method: 'POST' | 'DELETE', path: string, body?: unknown): Promise<void> {
+export async function apiCommand(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<void> {
   await send(method, path, body);
 }

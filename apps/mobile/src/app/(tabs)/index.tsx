@@ -1,5 +1,5 @@
-import { MoviesBrowser } from '@/features/movies/components/movies-browser';
+import { MoviesHome } from '@/features/movies/components/movies-home';
 
 export default function MoviesScreen() {
-  return <MoviesBrowser />;
+  return <MoviesHome />;
 }

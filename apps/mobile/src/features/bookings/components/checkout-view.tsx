@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -19,6 +18,7 @@ import { useCurrentHold, useReleaseHold, useSecondsLeft } from '@/features/seats
 import { useShowtime } from '@/features/showtimes/hooks';
 import { formatCountdown, formatShowDay, formatShowTime } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
+import { closeScreen } from '@/lib/navigation';
 
 const LOW_TIME_SECONDS = 60;
 
@@ -51,8 +51,7 @@ export function CheckoutView({ showtimeId }: { showtimeId: string }) {
 }
 
 function leaveCheckout(showtimeId: string) {
-  if (router.canGoBack()) router.back();
-  else router.replace({ pathname: '/showtimes/[id]/seats', params: { id: showtimeId } });
+  closeScreen({ pathname: '/showtimes/[id]/seats', params: { id: showtimeId } });
 }
 
 function paymentErrorKey(error: Error) {

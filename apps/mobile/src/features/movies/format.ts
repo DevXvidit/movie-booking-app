@@ -1,3 +1,4 @@
+import type { MovieSummary } from '@movie-booking/shared';
 import type { TFunction } from 'i18next';
 
 import { en } from '@/i18n/locales/en';
@@ -26,4 +27,9 @@ export function movieMeta(
   return [movie.certificate, languageName(movie.originalLanguage, t), runtimeLabel(movie.runtimeMinutes, t)]
     .filter(Boolean)
     .join(' · ');
+}
+
+export function movieFacts(movie: MovieSummary, t: TFunction): string[] {
+  return [movie.genres[0], runtimeLabel(movie.runtimeMinutes, t), languageName(movie.originalLanguage, t), movie.certificate]
+    .filter((fact): fact is string => Boolean(fact));
 }

@@ -11,6 +11,7 @@ import { EmptyState, ErrorState } from '@/components/ui/state-views';
 import { Spacing } from '@/constants/theme';
 import { BookingCard } from '@/features/bookings/components/booking-card';
 import { useBookings } from '@/features/bookings/hooks';
+import { TabHeader } from '@/features/cities/components/tab-header';
 import { openScreen } from '@/lib/navigation';
 import { useSessionStore } from '@/store/session';
 
@@ -20,7 +21,8 @@ export function TicketsView() {
 
   if (isLoggedIn) return <MyTickets />;
   return (
-    <Screen title={t('tabs.tickets')}>
+    <Screen aboveTabBar>
+      <TabHeader title={t('tabs.tickets')} />
       <EmptyState
         icon="ticket-outline"
         title={t('tickets.loggedOutTitle')}
@@ -35,7 +37,7 @@ export function TicketsView() {
 function MyTickets() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<keyof BookingList>('upcoming');
-  const { data, isError, isRefetching, refetch } = useBookings();
+  const { data, isError, refetch } = useBookings();
   const options = [
     { value: 'upcoming', label: t('tickets.upcoming') },
     { value: 'past', label: t('tickets.past') },
@@ -48,7 +50,8 @@ function MyTickets() {
   );
 
   return (
-    <Screen title={t('tabs.tickets')} refreshing={isRefetching} onRefresh={refetch}>
+    <Screen aboveTabBar onRefresh={() => refetch()}>
+      <TabHeader title={t('tabs.tickets')} />
       <SegmentedControl options={options} value={tab} onChange={setTab} />
       {data ? (
         data[tab].length > 0 ? (

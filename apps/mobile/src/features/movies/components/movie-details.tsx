@@ -26,7 +26,7 @@ export function MovieDetailsView({ id }: { id: string }) {
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.set(event.contentOffset.y);
   });
-  const { data: movie, isPending, isError, error, isRefetching, refetch } = useMovie(id);
+  const { data: movie, isPending, isError, error, refetch } = useMovie(id);
 
   if (isPending) {
     return (
@@ -63,8 +63,7 @@ export function MovieDetailsView({ id }: { id: string }) {
     <Screen
       edges={[]}
       bleed
-      refreshing={isRefetching}
-      onRefresh={refetch}
+      onRefresh={() => refetch()}
       onScroll={onScroll}
       overlay={<MovieTopBar title={movie.title} scrollY={scrollY} showAfter={backdropHeight} />}>
       <MovieHero movie={movie} scrollY={scrollY} backdropHeight={backdropHeight} />

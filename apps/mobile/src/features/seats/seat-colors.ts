@@ -1,7 +1,7 @@
 import type { SeatType } from '@movie-booking/shared';
 
-import type { ThemeColors } from '@/constants/theme';
+import type { Colors } from '@/constants/theme';
 
-export function seatTypeColor(type: SeatType, colors: ThemeColors): string {
+export function seatTypeColor(type: SeatType, colors: typeof Colors): string {
   return { regular: colors.seatRegular, premium: colors.seatPremium, recliner: colors.seatRecliner }[type];
 }

@@ -15,6 +15,7 @@ export function EmailForm({ onSent }: { onSent: (email: string) => void }) {
   const { control, handleSubmit } = useForm({ defaultValues: { email: '' } });
 
   const submit = handleSubmit(({ email }) => {
+    if (sendCode.isPending) return;
     const address = emailSchema.parse(email);
     sendCode.mutate(address, { onSuccess: () => onSent(address) });
   });
@@ -34,7 +35,6 @@ export function EmailForm({ onSent }: { onSent: (email: string) => void }) {
             onBlur={field.onBlur}
             onSubmitEditing={() => void submit()}
             error={fieldState.error?.message ?? (sendCode.isError ? authErrorMessage(sendCode.error, t) : undefined)}
-            autoFocus
             autoCapitalize="none"
             autoComplete="email"
             autoCorrect={false}

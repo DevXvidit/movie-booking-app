@@ -7,42 +7,38 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/state-views';
 import { Radius, Spacing } from '@/constants/theme';
+import { useChosenCity, useCities } from '@/features/cities/hooks';
 import { useMovie } from '@/features/movies/hooks';
 import { CinemaShowtimesCard } from '@/features/showtimes/components/cinema-showtimes-card';
-import { CityPicker } from '@/features/showtimes/components/city-picker';
 import { DateStrip } from '@/features/showtimes/components/date-strip';
-import { useCities, useShowtimeDates, useShowtimes } from '@/features/showtimes/hooks';
-import { useCityStore } from '@/store/city';
+import { useShowtimeDates, useShowtimes } from '@/features/showtimes/hooks';
+import { openScreen } from '@/lib/navigation';
 
 export function ShowtimesBrowser({ movieId }: { movieId: string }) {
   const { t } = useTranslation();
-  const chosenSlug = useCityStore((state) => state.slug);
-  const chooseCity = useCityStore((state) => state.choose);
   const [chosenDate, setChosenDate] = useState<string | null>(null);
 
   const movie = useMovie(movieId);
   const cities = useCities();
-  const city = cities.data?.find(({ slug }) => slug === chosenSlug) ?? cities.data?.[0];
+  const city = useChosenCity();
   const dates = useShowtimeDates(movieId, city?.slug);
   const date = dates.data?.find((day) => day === chosenDate) ?? dates.data?.[0];
   const shows = useShowtimes(movieId, city?.slug, date);
 
-  const refresh = () => {
-    void cities.refetch();
-    if (city) void dates.refetch();
-    if (city && date) void shows.refetch();
-  };
+  const refresh = () =>
+    Promise.all([cities.refetch(), city && dates.refetch(), city && date && shows.refetch()]);
 
   const renderShows = () => {
     if (cities.isError || dates.isError || shows.isError) {
-      return <ErrorState message={t('showtimes.loadFailed')} onRetry={refresh} />;
+      return <ErrorState message={t('showtimes.loadFailed')} onRetry={() => void refresh()} />;
     }
     if (cities.data && !city) {
       return (
         <EmptyState
-          icon="business-outline"
-          title={t('showtimes.noCitiesTitle')}
-          message={t('showtimes.noCitiesMessage')}
+          icon="location-outline"
+          title={t('city.choose')}
+          actionLabel={t('city.choose')}
+          onAction={() => openScreen('/city')}
         />
       );
     }
@@ -69,9 +65,8 @@ export function ShowtimesBrowser({ movieId }: { movieId: string }) {
   };
 
   return (
-    <Screen refreshing={dates.isRefetching || shows.isRefetching} onRefresh={refresh}>
-      <ScreenHeader title={movie.data?.title ?? t('showtimes.title')} subtitle={movie.data && t('showtimes.title')} />
-      {cities.data && city ? <CityPicker cities={cities.data} value={city.slug} onChange={chooseCity} /> : null}
+    <Screen onRefresh={refresh}>
+      <ScreenHeader title={movie.data?.title ?? t('showtimes.title')} subtitle={city?.name} />
       {dates.data && date ? <DateStrip dates={dates.data} value={date} onChange={setChosenDate} /> : null}
       {renderShows()}
     </Screen>

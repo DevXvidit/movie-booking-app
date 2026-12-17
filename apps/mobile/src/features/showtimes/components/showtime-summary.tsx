@@ -19,11 +19,11 @@ import { openScreen } from '@/lib/navigation';
 
 export function ShowtimeSummaryView({ id }: { id: string }) {
   const { t } = useTranslation();
-  const { data: show, isPending, isError, error, isRefetching, refetch } = useShowtime(id);
+  const { data: show, isPending, isError, error, refetch } = useShowtime(id);
   const unavailable = error instanceof ApiError && error.status === 404;
 
   return (
-    <Screen refreshing={isRefetching} onRefresh={refetch}>
+    <Screen onRefresh={() => refetch()}>
       <ScreenHeader title={t('showtimes.summaryTitle')} />
       {isPending ? (
         <View accessible accessibilityLabel={t('showtimes.loading')} style={styles.stack}>

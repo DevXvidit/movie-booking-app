@@ -5,10 +5,11 @@ import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { TextField } from '@/components/ui/text-field';
+import { CodeField } from '@/components/ui/code-field';
 import { Spacing } from '@/constants/theme';
-import { authErrorMessage } from '@/features/auth/errors';
+import { authErrorMessage, isCodeRefused } from '@/features/auth/errors';
 import { useLogin, useSendLoginCode } from '@/features/auth/hooks';
+import { errorBuzz } from '@/lib/haptics';
 
 type CodeFormProps = {
   email: string;
@@ -20,12 +21,24 @@ export function CodeForm({ email, onLoggedIn, onChangeEmail }: CodeFormProps) {
   const { t } = useTranslation();
   const login = useLogin();
   const resend = useSendLoginCode();
-  const { control, handleSubmit, reset } = useForm({ defaultValues: { code: '' } });
+  const { control, handleSubmit, reset, clearErrors } = useForm({
+    defaultValues: { code: '' },
+    reValidateMode: 'onSubmit',
+  });
   const requestError = login.error ?? resend.error;
 
   const submit = handleSubmit(({ code }) => {
     if (login.isPending) return;
-    login.mutate({ email, code: loginCodeSchema.parse(code) }, { onSuccess: onLoggedIn });
+    login.mutate(
+      { email, code: loginCodeSchema.parse(code) },
+      {
+        onSuccess: onLoggedIn,
+        onError: (error) => {
+          errorBuzz();
+          if (isCodeRefused(error)) reset();
+        },
+      },
+    );
   });
 
   const sendAgain = () => {
@@ -36,7 +49,7 @@ export function CodeForm({ email, onLoggedIn, onChangeEmail }: CodeFormProps) {
 
   return (
     <View style={styles.form}>
-      <AppText color="textMuted">
+      <AppText color="textMuted" align="center">
         {resend.isSuccess ? t('auth.codeSentAgain', { email }) : t('auth.codeSent', { email })}
       </AppText>
       <Controller
@@ -47,21 +60,18 @@ export function CodeForm({ email, onLoggedIn, onChangeEmail }: CodeFormProps) {
             loginCodeSchema.safeParse(value).success || t('auth.codeInvalid', { count: LOGIN_CODE_LENGTH }),
         }}
         render={({ field, fieldState }) => (
-          <TextField
+          <CodeField
             label={t('auth.code')}
+            length={LOGIN_CODE_LENGTH}
             value={field.value}
-            onChangeText={(value) => {
+            onChange={(value) => {
+              if (login.isPending) return;
               if (login.isError) login.reset();
+              clearErrors('code');
               field.onChange(value);
             }}
-            onBlur={field.onBlur}
-            onSubmitEditing={() => void submit()}
+            onFilled={() => void submit()}
             error={fieldState.error?.message ?? (requestError ? authErrorMessage(requestError, t) : undefined)}
-            autoFocus
-            autoComplete="one-time-code"
-            textContentType="oneTimeCode"
-            keyboardType="number-pad"
-            maxLength={LOGIN_CODE_LENGTH}
           />
         )}
       />

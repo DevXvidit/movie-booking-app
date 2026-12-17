@@ -82,7 +82,7 @@ export function MovieHero({ movie, scrollY, backdropHeight }: MovieHeroProps) {
             </View>
           ) : null}
           {status ? (
-            <AppText variant="label" color={movie.isNowShowing ? 'success' : 'primary'}>
+            <AppText variant="label" color={movie.isNowShowing ? 'success' : 'accent'}>
               {status}
             </AppText>
           ) : null}

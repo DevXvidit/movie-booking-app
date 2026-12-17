@@ -1,11 +1,11 @@
 import { Text, type TextProps } from 'react-native';
 
-import { Typography, type ThemeColors, type TypographyVariant } from '@/constants/theme';
+import { Typography, type ColorName, type TypographyVariant } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type AppTextProps = TextProps & {
   variant?: TypographyVariant;
-  color?: keyof ThemeColors;
+  color?: ColorName;
   align?: 'left' | 'center' | 'right';
 };
 

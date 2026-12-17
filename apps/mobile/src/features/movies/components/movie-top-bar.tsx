@@ -37,7 +37,7 @@ export function MovieTopBar({ title, scrollY, showAfter }: MovieTopBarProps) {
         ]}
       />
       <View style={styles.row}>
-        <BackButton />
+        <BackButton overImage />
         <Animated.View style={[styles.title, styles.passThrough, fadeIn]}>
           <AppText variant="subheading" numberOfLines={1}>
             {title}

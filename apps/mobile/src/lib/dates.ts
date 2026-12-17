@@ -5,6 +5,14 @@ function parseLocalDate(localDate: string): Date | null {
   return match ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))) : null;
 }
 
+export function nextLocalDates(localDate: string, count: number): string[] {
+  const start = parseLocalDate(localDate);
+  if (!start) return [];
+  return Array.from({ length: count }, (_, index) =>
+    new Date(start.getTime() + index * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+  );
+}
+
 export function localDateParts(localDate: string, locale: string): { weekday: string; day: string; month: string } {
   const date = parseLocalDate(localDate);
   if (!date) return { weekday: '', day: localDate, month: '' };
@@ -67,4 +75,10 @@ export function formatCountdown(seconds: number): string {
 
 export function splitMinutes(total: number): { hours: number; minutes: number } {
   return { hours: Math.floor(total / 60), minutes: total % 60 };
+}
+
+export function formatMonth(month: string, locale: string): string {
+  const date = parseLocalDate(`${month}-01`);
+  if (!date) return month;
+  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date);
 }

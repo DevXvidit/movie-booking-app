@@ -41,5 +41,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1,
     fontSize: Typography.body.fontSize,
+    fontFamily: Typography.body.fontFamily,
   },
 });
