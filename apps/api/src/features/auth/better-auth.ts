@@ -5,16 +5,16 @@ import { bearer, emailOTP } from 'better-auth/plugins';
 
 import type { Database } from '@/db/client';
 import * as schema from '@/db/schema';
+import { LOGIN_CODE_MINUTES } from '@/features/auth/login-code-email';
 
 const DAY_SECONDS = 24 * 60 * 60;
 
 type BetterAuthOptions = {
   secret: string;
   baseUrl: string;
-  sendCode: (email: string, code: string) => Promise<void>;
 };
 
-export function createBetterAuth(db: Database, { secret, baseUrl, sendCode }: BetterAuthOptions) {
+export function createBetterAuth(db: Database, { secret, baseUrl }: BetterAuthOptions) {
   return betterAuth({
     secret,
     baseURL: baseUrl,
@@ -26,10 +26,10 @@ export function createBetterAuth(db: Database, { secret, baseUrl, sendCode }: Be
       bearer(),
       emailOTP({
         otpLength: LOGIN_CODE_LENGTH,
-        expiresIn: 5 * 60,
+        expiresIn: LOGIN_CODE_MINUTES * 60,
         allowedAttempts: 3,
         storeOTP: 'hashed',
-        sendVerificationOTP: ({ email, otp }) => sendCode(email, otp),
+        sendVerificationOTP: () => Promise.reject(new Error('Login codes are sent by the auth service')),
       }),
     ],
   });

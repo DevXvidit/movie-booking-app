@@ -64,9 +64,15 @@ Then build and run a development build:
 cd apps/mobile
 npx expo run:ios       # or: npx expo run:android
 ```
-Login codes are not emailed yet. They are printed in the API log as `Login code for …`.
+### 4. Login emails (optional)
+Login codes are sent with Brevo's free plan. Create an account at brevo.com, verify a sender address, create an **API key** (not an SMTP key) and set both in `apps/api/.env`:
+```bash
+BREVO_API_KEY=xkeysib-…
+MAIL_FROM_EMAIL=<the verified address>
+```
+Without them, codes are printed in the API log as `Login code for …`. Codes for addresses at `example.com`, such as the demo accounts, are always only printed there.
 
-### 4. Hosting the API
+### 5. Hosting the API
 `render.yaml` sets up the API on Render's free plan. In Render choose **New → Blueprint**, pick this repository and fill in the secrets it asks for. Then build the Android app with the live address:
 ```bash
 cd apps/mobile

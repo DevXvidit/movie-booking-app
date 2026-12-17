@@ -53,7 +53,7 @@ One repo with **npm workspaces**: `apps/mobile` (Expo app), `apps/api` (Express 
 | Background jobs | **node-cron** | Release expired holds, mark past bookings as done, send reminders, sync movies from TMDB. Move to BullMQ + Redis only if needed |
 | Payments | **Razorpay** REST API through `fetch` | Creates the order, asks Razorpay whether it was paid, refunds. Also has a webhook route. Only `rzp_test_` keys are accepted |
 | Push | **expo-server-sdk** | Later, not in the 5 days. Sends "booking confirmed" through the Expo push service |
-| Emails | **Resend** | Optional. Until there is a key, login codes are printed in the API log. Without our own domain, the free plan only sends to the account owner's email |
+| Emails | **Brevo** REST API through `fetch` (decided 2026-12-17, instead of Resend) | Sends the login codes. Free plan: about 300 emails a day. It can send to anyone from one verified address, while Resend only sends to the account owner until we own a domain. Without our own domain, Brevo replaces the sender address with one of its own, and emails can land in spam. Render's free plan blocks SMTP, so we use the HTTP API. Without a key, codes are printed in the API log; addresses at `example.com` (the seeded accounts) are always only logged |
 | Security | **helmet**, **express-rate-limit** | Stricter rate limits on login and seat holds. No `cors`: the only client is the mobile app, and CORS applies to browsers only |
 | Logs | **pino** + **pino-http** | Turned off in tests |
 | Config | **zod**-checked environment variables | The server refuses to start if one is missing |
@@ -68,7 +68,7 @@ One repo with **npm workspaces**: `apps/mobile` (Expo app), `apps/api` (Express 
 
 ## 4. Secrets and environment
 - `apps/mobile/.env` (git-ignored) holds **public** values only: `EXPO_PUBLIC_API_URL`. The Razorpay key ID comes from the API.
-- `apps/api/.env` (git-ignored) holds the server secrets: database URL, auth secret, Google/Apple credentials, Razorpay key ID, key secret and webhook secret, TMDB key, Resend key. On the host they are set as environment variables.
+- `apps/api/.env` (git-ignored) holds the server secrets: database URL, auth secret, Google/Apple credentials, Razorpay key ID, key secret and webhook secret, TMDB key, Brevo API key and sender address. On the host they are set as environment variables.
 - Each app has a `.env.example` that lists the names with empty values.
 
 ## 5. Quality and tooling

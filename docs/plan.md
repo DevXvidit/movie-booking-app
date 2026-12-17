@@ -63,7 +63,7 @@ Everyone uses the same mobile app. Partner and admin screens appear only for peo
 
 What I need from you, by day:
 - **Day 1:** the Supabase connection string in `apps/api/.env`, and a TMDB API key.
-- **Day 2:** a Resend API key for login emails. Until then, codes are printed in the API log.
+- **Day 2:** a Brevo API key and a verified sender address for login emails (changed from Resend 2026-12-17). Until then, codes are printed in the API log.
 - **Day 4:** Razorpay test keys (key ID and key secret).
 - **Day 5:** a Render or Railway account for hosting.
 

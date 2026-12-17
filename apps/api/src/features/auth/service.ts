@@ -5,6 +5,7 @@ import { asc, eq } from 'drizzle-orm';
 import type { Database } from '@/db/client';
 import { partnerMembers, partners, users } from '@/db/schema';
 import type { BetterAuth } from '@/features/auth/better-auth';
+import type { SendCode } from '@/features/auth/send-code';
 import { AppError } from '@/lib/app-error';
 
 export type AuthService = {
@@ -29,7 +30,7 @@ function bearerHeaders(token: string) {
   return new Headers({ authorization: `Bearer ${token}` });
 }
 
-export function createAuthService(db: Database, auth: BetterAuth): AuthService {
+export function createAuthService(db: Database, auth: BetterAuth, sendCode: SendCode): AuthService {
   async function findUser(id: string): Promise<CurrentUser | null> {
     const [user] = await db
       .select({ id: users.id, email: users.email, name: users.name, platformRole: users.platformRole })
@@ -59,7 +60,7 @@ export function createAuthService(db: Database, auth: BetterAuth): AuthService {
 
   return {
     async sendCode(email) {
-      await auth.api.sendVerificationOTP({ body: { email, type: 'sign-in' } });
+      await sendCode(email, await auth.api.createVerificationOTP({ body: { email, type: 'sign-in' } }));
     },
 
     async login(email, code) {

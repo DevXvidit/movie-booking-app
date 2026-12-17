@@ -3,7 +3,9 @@ import { env } from '@/config/env';
 import { closeDatabase, db } from '@/db/client';
 import { createAdminService } from '@/features/admin/service';
 import { createBetterAuth } from '@/features/auth/better-auth';
-import { logLoginCode } from '@/features/auth/send-code';
+import { createBrevoMailer } from '@/features/auth/brevo';
+import { APP_NAME } from '@/features/auth/login-code-email';
+import { createCodeSender } from '@/features/auth/send-code';
 import { createAuthService } from '@/features/auth/service';
 import { createBookingsService } from '@/features/bookings/service';
 import { createCheckInService } from '@/features/check-in/service';
@@ -24,8 +26,13 @@ import { createSeatSockets } from '@/sockets/seats';
 const betterAuth = createBetterAuth(db, {
   secret: env.BETTER_AUTH_SECRET,
   baseUrl: `http://localhost:${env.PORT}`,
-  sendCode: logLoginCode,
 });
+
+const sendEmail =
+  env.BREVO_API_KEY && env.MAIL_FROM_EMAIL
+    ? createBrevoMailer({ apiKey: env.BREVO_API_KEY, fromEmail: env.MAIL_FROM_EMAIL, fromName: APP_NAME })
+    : null;
+if (!sendEmail) logger.warn('Email is not set up, so login codes are only written to this log');
 
 const seatSockets = createSeatSockets();
 const seats = createSeatsService(db, seatSockets.publish);
@@ -38,7 +45,7 @@ const bookings = createBookingsService(db, paymentProvider, seatSockets.publish)
 
 const app = createApp({
   checkDatabase,
-  auth: createAuthService(db, betterAuth),
+  auth: createAuthService(db, betterAuth, createCodeSender(sendEmail)),
   movies: createMoviesService(db),
   showtimes: createShowtimesService(db),
   seats,
