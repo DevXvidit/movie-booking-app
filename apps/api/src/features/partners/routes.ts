@@ -4,7 +4,8 @@ import {
   dayQuerySchema,
   idParamsSchema,
   inviteBodySchema,
-  registerPartnerBodySchema,
+  memberParamsSchema,
+  memberRoleBodySchema,
   screenInputSchema,
   showInputSchema,
   type CheckInResult,
@@ -37,12 +38,6 @@ export function partnerRoutes({ auth, partners, venues, checkIn }: PartnerRoutes
     res.json(body);
   });
 
-  router.post('/partners', loggedIn, async (req, res) => {
-    const input = registerPartnerBodySchema.parse(req.body);
-    const body: Created = await partners.register(authLocals(res).user, input);
-    res.status(201).json(body);
-  });
-
   router.get('/partners/:id', loggedIn, async (req, res) => {
     const { id } = idParamsSchema.parse(req.params);
     const body: Partner = await partners.get(authLocals(res).user, id);
@@ -58,6 +53,19 @@ export function partnerRoutes({ auth, partners, venues, checkIn }: PartnerRoutes
   router.post('/partners/:id/members', loggedIn, async (req, res) => {
     const { id } = idParamsSchema.parse(req.params);
     await partners.invite(authLocals(res).user, id, inviteBodySchema.parse(req.body));
+    res.status(204).end();
+  });
+
+  router.patch('/partners/:id/members/:memberId', loggedIn, async (req, res) => {
+    const { id, memberId } = memberParamsSchema.parse(req.params);
+    const { role } = memberRoleBodySchema.parse(req.body);
+    await partners.changeRole(authLocals(res).user, id, memberId, role);
+    res.status(204).end();
+  });
+
+  router.delete('/partners/:id/members/:memberId', loggedIn, async (req, res) => {
+    const { id, memberId } = memberParamsSchema.parse(req.params);
+    await partners.removeMember(authLocals(res).user, id, memberId);
     res.status(204).end();
   });
 

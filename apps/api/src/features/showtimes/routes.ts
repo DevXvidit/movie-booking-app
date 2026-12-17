@@ -3,7 +3,7 @@ import {
   showtimeDatesQuerySchema,
   showtimeIdParamsSchema,
   showtimeListQuerySchema,
-  type CityList,
+  type CustomerCityList,
   type ShowtimeDates,
   type ShowtimeDetails,
   type ShowtimeList,
@@ -17,7 +17,7 @@ export function showtimeRoutes(showtimes: ShowtimesService) {
   const router = Router();
 
   router.get('/cities', async (_req, res) => {
-    const body: CityList = { cities: await showtimes.cities() };
+    const body: CustomerCityList = { cities: await showtimes.cities() };
     res.json(body);
   });
 

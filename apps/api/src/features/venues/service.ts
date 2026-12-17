@@ -1,4 +1,11 @@
-import type { CinemaDay, Created, CurrentUser, ScreenInput, ShowInput } from '@movie-booking/shared';
+import {
+  MAX_SHOW_DAYS_AHEAD,
+  type CinemaDay,
+  type Created,
+  type CurrentUser,
+  type ScreenInput,
+  type ShowInput,
+} from '@movie-booking/shared';
 import { and, asc, eq, gte, lt, sql } from 'drizzle-orm';
 
 import type { Database } from '@/db/client';
@@ -17,7 +24,6 @@ export type VenuesService = {
 
 const CLEANING_MINUTES = 20;
 const FALLBACK_RUNTIME = 150;
-const MAX_DAYS_AHEAD = 60;
 
 const seatCount = (status?: 'booked') => sql<number>`(
   select count(*)::int from showtime_seats ss
@@ -129,8 +135,8 @@ export function createVenuesService(db: Database): VenuesService {
       const { timeZone } = await cinemaToChange(user, cinemaId);
       const startsAt = localToUtc(date, time, timeZone);
       if (startsAt <= new Date()) throw new AppError(400, 'show_in_past', 'Pick a time that has not passed');
-      if (date > addLocalDays(localDateToday(timeZone), MAX_DAYS_AHEAD)) {
-        throw new AppError(400, 'show_too_far', `Shows can be added up to ${MAX_DAYS_AHEAD} days ahead`);
+      if (date > addLocalDays(localDateToday(timeZone), MAX_SHOW_DAYS_AHEAD)) {
+        throw new AppError(400, 'show_too_far', `Shows can be added up to ${MAX_SHOW_DAYS_AHEAD} days ahead`);
       }
 
       const [screen] = await db

@@ -1,12 +1,14 @@
-import type { AdminPartners, CurrentUser, ReviewBody } from '@movie-booking/shared';
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import type { AddPartnerBody, AdminPartners, Created, CurrentUser, ReviewBody } from '@movie-booking/shared';
+import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
 
 import type { Database } from '@/db/client';
-import { cinemas, cities, partners } from '@/db/schema';
+import { cinemas, cities, partnerMembers, partners, users } from '@/db/schema';
+import { insertCinema } from '@/features/partners/insert-cinema';
 import { AppError } from '@/lib/app-error';
 
 export type AdminService = {
   partners: () => Promise<AdminPartners>;
+  addPartner: (admin: CurrentUser, input: AddPartnerBody) => Promise<Created>;
   reviewPartner: (admin: CurrentUser, partnerId: string, review: ReviewBody) => Promise<void>;
   reviewCinema: (cinemaId: string, approve: boolean) => Promise<void>;
 };
@@ -61,6 +63,41 @@ export function createAdminService(db: Database): AdminService {
             .map(({ id, name, address, cityName, status }) => ({ id, name, address, cityName, status })),
         })),
       };
+    },
+
+    addPartner(admin, { ownerEmail, cinema, ...company }) {
+      return db.transaction(async (tx) => {
+        await tx.insert(users).values({ email: ownerEmail, name: '' }).onConflictDoNothing({ target: users.email });
+        const [owner] = await tx.select({ id: users.id }).from(users).where(eq(users.email, ownerEmail)).for('update');
+        if (!owner) throw new Error('The owner was not created');
+        const [owned] = await tx
+          .select({ id: partners.id })
+          .from(partners)
+          .innerJoin(partnerMembers, eq(partnerMembers.partnerId, partners.id))
+          .where(
+            and(
+              eq(partnerMembers.userId, owner.id),
+              eq(partnerMembers.role, 'owner'),
+              ne(partners.status, 'rejected'),
+            ),
+          );
+        if (owned) throw new AppError(409, 'owner_has_company', 'This person already owns a company');
+
+        const [partner] = await tx
+          .insert(partners)
+          .values({
+            ...company,
+            contactEmail: ownerEmail,
+            status: 'approved',
+            reviewedBy: admin.id,
+            reviewedAt: sql`now()`,
+          })
+          .returning({ id: partners.id });
+        if (!partner) throw new Error('The partner was not created');
+        await tx.insert(partnerMembers).values({ partnerId: partner.id, userId: owner.id, role: 'owner' });
+        await insertCinema(tx, partner.id, cinema, 'active');
+        return partner;
+      });
     },
 
     async reviewPartner(admin, partnerId, { status, note }) {

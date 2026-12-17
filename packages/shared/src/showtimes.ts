@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { seatTypeSchema, showtimeFormats } from './enums';
 
-const citySlugSchema = z.string().regex(/^[a-z0-9-]{1,60}$/);
+export const citySlugSchema = z.string().regex(/^[a-z0-9-]{1,60}$/);
 
 export const showtimeIdParamsSchema = z.object({ id: z.uuid() });
 export const showtimeDatesQuerySchema = z.object({ city: citySlugSchema });
@@ -14,7 +14,10 @@ const citySchema = z.object({
   state: z.string(),
 });
 
+const customerCitySchema = citySchema.extend({ hasCinemas: z.boolean() });
+
 export const cityListSchema = z.object({ cities: z.array(citySchema) });
+export const customerCityListSchema = z.object({ cities: z.array(customerCitySchema) });
 
 export const showtimeDatesSchema = z.object({ dates: z.array(z.iso.date()) });
 
@@ -61,6 +64,8 @@ export const showtimeDetailsSchema = showtimeBaseSchema.extend({
 });
 
 export type City = z.infer<typeof citySchema>;
+export type CustomerCity = z.infer<typeof customerCitySchema>;
+export type CustomerCityList = z.infer<typeof customerCityListSchema>;
 export type CityList = z.infer<typeof cityListSchema>;
 export type ShowtimeDates = z.infer<typeof showtimeDatesSchema>;
 export type ShowtimeSummary = z.infer<typeof showtimeSummarySchema>;

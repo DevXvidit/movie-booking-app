@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 
 import type { Database } from '@/db/client';
 import { bookings, bookingSeats, cinemas, movies, screens, seats, showtimes, tickets } from '@/db/schema';
+import { partnersToScanFor } from '@/features/partners/access';
 import { AppError } from '@/lib/app-error';
 
 export type CheckInService = {
@@ -19,9 +20,7 @@ export function checkInTiming({ startsAt, endsAt }: Timing, now: Date): 'open' |
 export function createCheckInService(db: Database): CheckInService {
   return {
     async checkIn(user, code) {
-      const partnerIds = user.memberships
-        .filter(({ partnerStatus }) => partnerStatus === 'approved' || partnerStatus === 'suspended')
-        .map(({ partnerId }) => partnerId);
+      const partnerIds = partnersToScanFor(user);
       const unknown = () => new AppError(404, 'ticket_not_found', 'This ticket is not for your cinemas');
       if (partnerIds.length === 0) throw unknown();
 

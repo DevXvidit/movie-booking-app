@@ -24,6 +24,14 @@ export function requireApprovedMember(user: CurrentUser, partnerId: string, role
   return membership;
 }
 
+export function partnersToScanFor(user: CurrentUser): string[] {
+  const doorTeams = user.memberships.filter(({ role }) => role !== 'owner');
+  if (doorTeams.length === 0) throw notAllowed();
+  return doorTeams
+    .filter(({ partnerStatus }) => partnerStatus === 'approved' || partnerStatus === 'suspended')
+    .map(({ partnerId }) => partnerId);
+}
+
 export function requirePlatformAdmin(user: CurrentUser) {
   if (user.platformRole !== 'platform_admin') throw notAllowed();
 }

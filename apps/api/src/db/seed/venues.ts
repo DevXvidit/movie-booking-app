@@ -1,8 +1,9 @@
 import { seatLayoutTemplateSchema } from '@movie-booking/shared';
 
+import { saveCities } from '@/db/cities';
 import type { Database } from '@/db/client';
 import { cinemas, cities, partnerMembers, partners, screens, seats, users } from '@/db/schema';
-import { seedCities, seedPartners, seedUsers, type SeedUserKey } from '@/db/seed/data';
+import { seedPartners, seedUsers, type SeedUserKey } from '@/db/seed/data';
 import { buildSeatsFromTemplate } from '@/features/screens/layout';
 
 type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
@@ -23,7 +24,8 @@ export async function seedVenues(tx: Transaction) {
     .returning({ id: users.id, email: users.email });
   const userId = (key: SeedUserKey) => insertedUsers.find((user) => user.email === seedUsers[key].email)!.id;
 
-  const insertedCities = await tx.insert(cities).values([...seedCities]).returning();
+  await saveCities(tx);
+  const insertedCities = await tx.select({ id: cities.id, slug: cities.slug }).from(cities);
   const cityId = (slug: string) => insertedCities.find((city) => city.slug === slug)!.id;
 
   const seededScreens: SeededScreen[] = [];

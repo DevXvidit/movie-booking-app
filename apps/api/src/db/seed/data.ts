@@ -1,12 +1,5 @@
 import type { SeatLayoutTemplateInput, SeatType, ShowtimeFormat } from '@movie-booking/shared';
 
-export const seedCities = [
-  { slug: 'mumbai', name: 'Mumbai', state: 'Maharashtra', countryCode: 'IN' },
-  { slug: 'ahmedabad', name: 'Ahmedabad', state: 'Gujarat', countryCode: 'IN' },
-] as const;
-
-type SeedCitySlug = (typeof seedCities)[number]['slug'];
-
 export const seedUsers = {
   admin: { name: 'Platform Admin', email: 'admin@example.com', platformRole: 'platform_admin' },
   silverlineOwner: { name: 'Riya Shah', email: 'owner@silverline.example.com', platformRole: 'customer' },
@@ -55,7 +48,7 @@ type SeedScreen = { name: string; formats: ShowtimeFormat[]; layout: SeatLayoutT
 
 type SeedCinema = {
   name: string;
-  city: SeedCitySlug;
+  city: string;
   address: string;
   latitude: number;
   longitude: number;

@@ -4,16 +4,26 @@ import { emailSchema } from './auth';
 import { cinemaStatuses, partnerRoles, partnerStatuses, seatTypes, showtimeFormats } from './enums';
 import { seatLayoutTemplateSchema } from './seat-layout';
 
-const nameSchema = z.string().trim().min(2).max(80);
+const hasLetter = (value: string) => /[^\W\d_]|[^\x00-\x7F]/.test(value);
+const singleSpaced = z.string().trim().transform((value) => value.replace(/\s+/g, ' '));
+
+const nameSchema = singleSpaced.pipe(z.string().min(2).max(80).refine(hasLetter, 'Use at least one letter'));
 
 export const partnerNameSchema = nameSchema;
-export const addressSchema = z.string().trim().min(5).max(200);
-export const phoneSchema = z.string().trim().regex(/^\+?[0-9][0-9 ]{7,15}$/);
+export const addressSchema = singleSpaced.pipe(
+  z.string().min(10).max(200).refine(hasLetter, 'Use at least one letter'),
+);
+export const phoneSchema = z
+  .string()
+  .transform((value) => value.replace(/[\s-]/g, '').replace(/^(\+?91(?=\d{10}$)|0)/, ''))
+  .pipe(z.string().regex(/^[6-9]\d{9}$/))
+  .transform((digits) => `+91${digits}`);
 export const taxIdSchema = z
   .string()
   .trim()
   .toUpperCase()
-  .regex(/^[0-9]{2}[A-Z0-9]{13}$/);
+  .regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/);
+export const screenNameSchema = singleSpaced.pipe(z.string().min(1).max(40));
 export const localTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
 export const cinemaInputSchema = z.object({
@@ -22,7 +32,8 @@ export const cinemaInputSchema = z.object({
   address: addressSchema,
 });
 
-export const registerPartnerBodySchema = z.object({
+export const addPartnerBodySchema = z.object({
+  ownerEmail: emailSchema,
   legalName: nameSchema,
   displayName: nameSchema,
   contactPhone: phoneSchema,
@@ -31,13 +42,17 @@ export const registerPartnerBodySchema = z.object({
 });
 
 export const screenInputSchema = z.object({
-  name: z.string().trim().min(1).max(40),
+  name: screenNameSchema,
   formats: z.array(z.enum(showtimeFormats)).min(1).max(showtimeFormats.length),
   layout: seatLayoutTemplateSchema,
 });
 
 export const inviteBodySchema = z.object({ email: emailSchema, role: z.enum(['manager', 'staff']) });
 
+export const memberRoleBodySchema = inviteBodySchema.pick({ role: true });
+export const memberParamsSchema = z.object({ id: z.uuid(), memberId: z.uuid() });
+
+export const MAX_SHOW_DAYS_AHEAD = 60;
 export const MAX_PRICE_MINOR = 1_000_000;
 
 export const showInputSchema = z.object({
@@ -78,7 +93,7 @@ export const partnerSchema = z.object({
   reviewNote: z.string().nullable(),
   myRole: z.enum(partnerRoles),
   cinemas: z.array(partnerCinemaSchema),
-  members: z.array(z.object({ email: z.string(), name: z.string(), role: z.enum(partnerRoles) })),
+  members: z.array(z.object({ id: z.uuid(), email: z.string(), name: z.string(), role: z.enum(partnerRoles) })),
 });
 
 export const cinemaDaySchema = z.object({
@@ -161,7 +176,7 @@ export const adminPartnersSchema = z.object({
 });
 
 export type CinemaInput = z.infer<typeof cinemaInputSchema>;
-export type RegisterPartnerBody = z.infer<typeof registerPartnerBodySchema>;
+export type AddPartnerBody = z.infer<typeof addPartnerBodySchema>;
 export type ScreenInput = z.infer<typeof screenInputSchema>;
 export type InviteBody = z.infer<typeof inviteBodySchema>;
 export type ShowInput = z.infer<typeof showInputSchema>;

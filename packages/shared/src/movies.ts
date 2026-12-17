@@ -1,10 +1,15 @@
 import { z } from 'zod';
 
+import { citySlugSchema } from './showtimes';
+
 const movieListStatuses = ['now_showing', 'coming_soon'] as const;
 
 export const movieListQuerySchema = z.object({
   status: z.enum(movieListStatuses).default('now_showing'),
+  city: citySlugSchema.optional(),
 });
+
+export const movieDetailsQuerySchema = movieListQuerySchema.pick({ city: true });
 
 export const movieIdParamsSchema = z.object({
   id: z.uuid(),

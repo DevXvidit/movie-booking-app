@@ -7,12 +7,12 @@ import { movies } from '@/db/schema';
 const LIST_LIMIT = 40;
 
 export type MoviesService = {
-  list: (status: MovieListStatus) => Promise<MovieSummary[]>;
+  list: (status: MovieListStatus, city?: string) => Promise<MovieSummary[]>;
   search: (text: string) => Promise<MovieSummary[]>;
-  get: (id: string) => Promise<MovieDetails | null>;
+  get: (id: string, city?: string) => Promise<MovieDetails | null>;
 };
 
-const isNowShowing = sql<boolean>`exists (
+const nowShowingIn = (city?: string) => sql<boolean>`exists (
   select 1 from showtimes st
   join cinemas c on c.id = st.cinema_id
   join partners p on p.id = c.partner_id
@@ -21,6 +21,7 @@ const isNowShowing = sql<boolean>`exists (
     and st.starts_at > now()
     and c.status = 'active'
     and p.status = 'approved'
+    ${city ? sql`and c.city_id = (select ct.id from cities ct where ct.slug = ${city})` : sql``}
 )`;
 
 const genreNames = sql<string[]>`coalesce((
@@ -42,13 +43,13 @@ const summaryColumns = {
 
 export function createMoviesService(db: Database): MoviesService {
   return {
-    list(status) {
+    list(status, city) {
       const query = db.select(summaryColumns).from(movies);
       if (status === 'now_showing') {
-        return query.where(isNowShowing).orderBy(desc(movies.popularity), asc(movies.title)).limit(LIST_LIMIT);
+        return query.where(nowShowingIn(city)).orderBy(desc(movies.popularity), asc(movies.title)).limit(LIST_LIMIT);
       }
       return query
-        .where(and(gt(movies.releaseDate, sql`current_date`), not(isNowShowing)))
+        .where(and(gt(movies.releaseDate, sql`current_date`), not(nowShowingIn(city))))
         .orderBy(asc(movies.releaseDate), desc(movies.popularity))
         .limit(LIST_LIMIT);
     },
@@ -63,7 +64,7 @@ export function createMoviesService(db: Database): MoviesService {
         .limit(LIST_LIMIT);
     },
 
-    async get(id) {
+    async get(id, city) {
       const [movie] = await db
         .select({
           ...summaryColumns,
@@ -72,7 +73,7 @@ export function createMoviesService(db: Database): MoviesService {
           backdropPath: movies.backdropPath,
           trailerYoutubeKey: movies.trailerYoutubeKey,
           cast: movies.cast,
-          isNowShowing,
+          isNowShowing: nowShowingIn(city),
         })
         .from(movies)
         .where(eq(movies.id, id));

@@ -1,12 +1,12 @@
-import type { CinemaShowtimes, City, ShowtimeDetails } from '@movie-booking/shared';
+import type { CinemaShowtimes, CustomerCity, ShowtimeDetails } from '@movie-booking/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
 
 import type { Database } from '@/db/client';
 import { cinemas, cities, movies, partners, screens, showtimePrices, showtimes } from '@/db/schema';
-import { isBookable, isListedCinema } from '@/features/showtimes/bookable';
+import { isBookable } from '@/features/showtimes/bookable';
 
 export type ShowtimesService = {
-  cities: () => Promise<City[]>;
+  cities: () => Promise<CustomerCity[]>;
   dates: (movieId: string, citySlug: string) => Promise<string[]>;
   list: (movieId: string, citySlug: string, localDate: string) => Promise<CinemaShowtimes[]>;
   get: (id: string) => Promise<ShowtimeDetails | null>;
@@ -28,15 +28,17 @@ const hasPrice = sql`exists (
   select 1 from showtime_prices sp where sp.showtime_id = "showtimes"."id"
 )`;
 
+const hasCinemas = sql<boolean>`exists (
+  select 1 from cinemas c join partners p on p.id = c.partner_id
+  where c.city_id = "cities"."id" and c.status = 'active' and p.status = 'approved'
+)`;
+
 export function createShowtimesService(db: Database): ShowtimesService {
   return {
     cities() {
       return db
-        .selectDistinct({ slug: cities.slug, name: cities.name, state: cities.state })
+        .select({ slug: cities.slug, name: cities.name, state: cities.state, hasCinemas })
         .from(cities)
-        .innerJoin(cinemas, eq(cinemas.cityId, cities.id))
-        .innerJoin(partners, eq(partners.id, cinemas.partnerId))
-        .where(isListedCinema)
         .orderBy(asc(cities.name));
     },
 

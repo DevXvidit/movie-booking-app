@@ -5,42 +5,28 @@ import type {
   CurrentUser,
   InviteBody,
   Partner,
-  RegisterPartnerBody,
 } from '@movie-booking/shared';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 
 import type { Database } from '@/db/client';
 import { cinemas, cities, partnerMembers, partners, screens, seats, users } from '@/db/schema';
 import { requireApprovedMember, requireMember } from '@/features/partners/access';
-import type { Transaction } from '@/features/seats/lock';
+import { insertCinema } from '@/features/partners/insert-cinema';
 import { AppError } from '@/lib/app-error';
 
 export type PartnersService = {
   cities: () => Promise<City[]>;
-  register: (user: CurrentUser, input: RegisterPartnerBody) => Promise<Created>;
   get: (user: CurrentUser, partnerId: string) => Promise<Partner>;
   addCinema: (user: CurrentUser, partnerId: string, input: CinemaInput) => Promise<Created>;
   invite: (user: CurrentUser, partnerId: string, input: InviteBody) => Promise<void>;
+  changeRole: (user: CurrentUser, partnerId: string, memberId: string, role: InviteBody['role']) => Promise<void>;
+  removeMember: (user: CurrentUser, partnerId: string, memberId: string) => Promise<void>;
 };
 
-const countryDefaults: Record<string, { timeZone: string; currency: string }> = {
-  IN: { timeZone: 'Asia/Kolkata', currency: 'INR' },
-};
+const memberNotFound = () => new AppError(404, 'member_not_found', 'This person is not in your team');
 
-async function insertCinema(tx: Transaction, partnerId: string, { name, citySlug, address }: CinemaInput) {
-  const [city] = await tx
-    .select({ id: cities.id, countryCode: cities.countryCode })
-    .from(cities)
-    .where(eq(cities.slug, citySlug));
-  const defaults = city && countryDefaults[city.countryCode];
-  if (!city || !defaults) throw new AppError(400, 'unknown_city', 'Pick a city from the list');
-  const [cinema] = await tx
-    .insert(cinemas)
-    .values({ ...defaults, partnerId, cityId: city.id, name, address })
-    .returning({ id: cinemas.id });
-  if (!cinema) throw new Error('The cinema was not created');
-  return cinema;
-}
+const teamMember = (partnerId: string, memberId: string) =>
+  and(eq(partnerMembers.id, memberId), eq(partnerMembers.partnerId, partnerId), ne(partnerMembers.role, 'owner'));
 
 export function createPartnersService(db: Database): PartnersService {
   return {
@@ -49,27 +35,6 @@ export function createPartnersService(db: Database): PartnersService {
         .select({ slug: cities.slug, name: cities.name, state: cities.state })
         .from(cities)
         .orderBy(asc(cities.name));
-    },
-
-    register(user, { cinema, ...company }) {
-      return db.transaction(async (tx) => {
-        await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for('update');
-        const [waiting] = await tx
-          .select({ id: partners.id })
-          .from(partners)
-          .innerJoin(partnerMembers, eq(partnerMembers.partnerId, partners.id))
-          .where(and(eq(partnerMembers.userId, user.id), eq(partners.status, 'pending')));
-        if (waiting) throw new AppError(409, 'already_pending', 'You already have a request under review');
-
-        const [partner] = await tx
-          .insert(partners)
-          .values({ ...company, contactEmail: user.email })
-          .returning({ id: partners.id });
-        if (!partner) throw new Error('The partner was not created');
-        await tx.insert(partnerMembers).values({ partnerId: partner.id, userId: user.id, role: 'owner' });
-        await insertCinema(tx, partner.id, cinema);
-        return partner;
-      });
     },
 
     async get(user, partnerId) {
@@ -85,7 +50,7 @@ export function createPartnersService(db: Database): PartnersService {
         .where(eq(partners.id, partnerId));
       if (!partner) throw new AppError(404, 'partner_not_found', 'This company does not exist');
 
-      const cinemaRows = await db
+      const findCinemas = db
         .select({
           id: cinemas.id,
           name: cinemas.name,
@@ -97,7 +62,7 @@ export function createPartnersService(db: Database): PartnersService {
         .innerJoin(cities, eq(cities.id, cinemas.cityId))
         .where(eq(cinemas.partnerId, partnerId))
         .orderBy(asc(cinemas.name));
-      const screenRows = await db
+      const findScreens = db
         .select({
           cinemaId: screens.cinemaId,
           id: screens.id,
@@ -119,15 +84,17 @@ export function createPartnersService(db: Database): PartnersService {
         )
         .groupBy(screens.id)
         .orderBy(asc(screens.name));
-      const members =
-        role === 'owner'
-          ? await db
-              .select({ email: users.email, name: users.name, role: partnerMembers.role })
-              .from(partnerMembers)
-              .innerJoin(users, eq(users.id, partnerMembers.userId))
-              .where(eq(partnerMembers.partnerId, partnerId))
-              .orderBy(asc(partnerMembers.role), asc(users.email))
-          : [];
+      const findMembers = db
+        .select({ id: partnerMembers.id, email: users.email, name: users.name, role: partnerMembers.role })
+        .from(partnerMembers)
+        .innerJoin(users, eq(users.id, partnerMembers.userId))
+        .where(eq(partnerMembers.partnerId, partnerId))
+        .orderBy(asc(partnerMembers.role), asc(users.email));
+      const [cinemaRows, screenRows, members] = await Promise.all([
+        findCinemas,
+        findScreens,
+        role === 'owner' ? findMembers : [],
+      ]);
 
       return {
         ...partner,
@@ -144,7 +111,7 @@ export function createPartnersService(db: Database): PartnersService {
 
     async addCinema(user, partnerId, input) {
       requireApprovedMember(user, partnerId, ['owner']);
-      return db.transaction((tx) => insertCinema(tx, partnerId, input));
+      return db.transaction((tx) => insertCinema(tx, partnerId, input, 'pending'));
     },
 
     async invite(user, partnerId, { email, role }) {
@@ -160,6 +127,25 @@ export function createPartnersService(db: Database): PartnersService {
           .returning({ id: partnerMembers.id });
         if (added.length === 0) throw new AppError(409, 'already_member', 'This person is already in your team');
       });
+    },
+
+    async changeRole(user, partnerId, memberId, role) {
+      requireApprovedMember(user, partnerId, ['owner']);
+      const changed = await db
+        .update(partnerMembers)
+        .set({ role })
+        .where(teamMember(partnerId, memberId))
+        .returning({ id: partnerMembers.id });
+      if (changed.length === 0) throw memberNotFound();
+    },
+
+    async removeMember(user, partnerId, memberId) {
+      requireApprovedMember(user, partnerId, ['owner']);
+      const removed = await db
+        .delete(partnerMembers)
+        .where(teamMember(partnerId, memberId))
+        .returning({ id: partnerMembers.id });
+      if (removed.length === 0) throw memberNotFound();
     },
   };
 }
