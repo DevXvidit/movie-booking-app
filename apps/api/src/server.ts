@@ -48,6 +48,7 @@ const app = createApp({
   checkIn: createCheckInService(db),
   admin: createAdminService(db),
   paymentWebhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
+  trustProxyHops: env.TRUST_PROXY_HOPS,
 });
 const holdExpiry = startHoldExpiryJob(seats);
 const paymentCheck = startPaymentCheckJob(bookings);
@@ -58,7 +59,7 @@ const server = app.listen(env.PORT, (error) => {
     logger.fatal({ err: error }, 'API failed to start');
     process.exit(1);
   }
-  logger.info(`API listening on http://localhost:${env.PORT}`);
+  logger.info(`API listening on port ${env.PORT}`);
 });
 
 async function shutdown(signal: string) {

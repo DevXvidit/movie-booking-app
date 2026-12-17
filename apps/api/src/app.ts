@@ -36,6 +36,7 @@ export type AppDependencies = {
   checkIn: CheckInService;
   admin: AdminService;
   paymentWebhookSecret?: string;
+  trustProxyHops?: number;
 };
 
 export function createApp({
@@ -50,9 +51,11 @@ export function createApp({
   checkIn,
   admin,
   paymentWebhookSecret,
+  trustProxyHops = 0,
 }: AppDependencies) {
   const app = express();
 
+  app.set('trust proxy', trustProxyHops);
   app.use(helmet());
   app.use(pinoHttp({ logger }));
   app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false }));
