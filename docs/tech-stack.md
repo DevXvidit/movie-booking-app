@@ -8,7 +8,7 @@ This is a test and portfolio app with no real users, so **everything must be fre
 ## Product choices this stack assumes
 These are the proposed answers in `requirements.md`. If one changes, the matching rows here change too.
 - A mobile app for iOS and Android. The partner side (cinema staff) and the platform admin side are inside the same app, behind roles.
-- A marketplace: cinema companies register and are approved by a platform admin (decided 2026-12-14).
+- A marketplace: cinema companies are added by a platform admin (changed 2026-12-16).
 - Users can browse without logging in. Login is needed at checkout.
 - Payment happens in the app, in **test mode** (no real money).
 - A push notification confirms the booking, and a local reminder goes off before the show.
@@ -21,7 +21,7 @@ One repo with **npm workspaces**: `apps/mobile` (Expo app), `apps/api` (Express 
 |---|---|---|
 | Framework | **Expo** (SDK 58, as in the habit tracker) + React Native | Uses dev builds (`npx expo run:ios` / `run:android`), not Expo Go, because Razorpay and Google sign-in need native code |
 | Language | **TypeScript**, `strict: true` | Request and response types come from `packages/shared` |
-| Navigation | **Expo Router** | Customer tabs (Movies, Tickets, Profile) and an `(admin)` group shown only to admins |
+| Navigation | **Expo Router** | Customer tabs (Movies, Upcoming, Tickets, Search); Profile, partner and admin screens open on top |
 | Server data | **TanStack Query** + a small `fetch` client | Caching, refetching, retrying, optimistic seat selection |
 | Live seat map | **socket.io-client** | Joins the showtime's room; seats held or booked by others update live |
 | App state | **Zustand** | UI state only: selected city/cinema, date, the seats picked before they are held, theme |
@@ -37,15 +37,15 @@ One repo with **npm workspaces**: `apps/mobile` (Expo app), `apps/api` (Express 
 | Login tokens | **expo-secure-store** | Stores the session token on the device |
 | Notifications | **expo-notifications** | Push token for "booking confirmed", local reminder 2 hours before the show |
 | Icons | **@expo/vector-icons** | |
-| Fonts | **expo-font** | Chosen in `design.md` |
+| Fonts | **expo-font** | Plus Jakarta Sans (OFL), files in `apps/mobile/assets/fonts` |
 | Translations | **i18next** + **react-i18next** + **expo-localization** | Same setup as the habit tracker. English first; other languages decided in `requirements.md` |
 
 ## 2. API (`apps/api`, Node + Express)
 | Concern | Choice | Notes |
 |---|---|---|
-| Runtime | **Node.js** 24+ + **TypeScript** | `tsx watch` in development. The production build is set up in the deploy step |
+| Runtime | **Node.js** 24+ + **TypeScript** | `tsx watch` in development and plain `tsx` on the host, so there is no build step |
 | Framework | **Express 5** | Routes, then services, then the database |
-| Database | **PostgreSQL hosted on Supabase** + **Drizzle ORM** + **postgres** (postgres.js driver) | Row locks and transactions make "no double booking" simple. Connect with Supabase's **session pooler** string (the direct one is IPv6 only). Free projects pause after 7 days without use: restore from the dashboard before a demo |
+| Database | **PostgreSQL hosted on Supabase** + **Drizzle ORM** + **postgres** (postgres.js driver) | Row locks and transactions make "no double booking" simple. At most 5 connections per server, because the free pooler allows 15 in total. Connect with Supabase's **session pooler** string (the direct one is IPv6 only). Free projects pause after 7 days without use: restore from the dashboard before a demo |
 | Validation | **zod** (schemas from `packages/shared`) | Every request body, query and param is validated in middleware |
 | Login | **Better Auth** (MIT) | Email one-time code and sessions; Google sign-in can be added later. Called from our own `/auth` routes, so its HTTP handler isn't exposed and the app needs no auth library |
 | Live seat map | **Socket.IO** | One room per showtime; the server broadcasts held, released and booked seats |
@@ -57,7 +57,7 @@ One repo with **npm workspaces**: `apps/mobile` (Expo app), `apps/api` (Express 
 | Security | **helmet**, **express-rate-limit** | Stricter rate limits on login and seat holds. No `cors`: the only client is the mobile app, and CORS applies to browsers only |
 | Logs | **pino** + **pino-http** | Turned off in tests |
 | Config | **zod**-checked environment variables | The server refuses to start if one is missing |
-| Hosting | **Render** or **Railway** (decide) | Needs a server that stays on (because of sockets), so not Vercel. Free tier only (see the cost rule). It goes to sleep when unused, so open the API a minute before a demo |
+| Hosting | **Render**, free plan (decided 2026-12-17) | Set up by `render.yaml`. Frankfurt, the region closest to the database in London. Secrets are typed into Render, never into the file. It sleeps when unused, so open the API a minute before a demo; jobs (expired holds, payment checks) also pause then |
 
 ## 3. Outside services
 | Concern | Choice | Notes |

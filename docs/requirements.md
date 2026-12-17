@@ -3,11 +3,11 @@
 **Status: approved 2026-12-14 for building.** The proposed answers below are what we build. Questions 7 (languages), 8 (app name) and 9 (references) are still open; the roadmap says when each one is needed.
 
 ## Goal
-A movie ticket booking app for a portfolio, polished enough to show employers and clients. Customers browse movies, pick a cinema and showtime, choose seats on a live seat map, pay, and get a ticket with a QR code. It is a **marketplace** like BookMyShow: cinema companies (partners) register, a platform admin approves them, and then their staff manage cinemas, screens, showtimes and prices, and scan tickets at the door.
+A movie ticket booking app for a portfolio, polished enough to show employers and clients. Customers browse movies, pick a cinema and showtime, choose seats on a live seat map, pay, and get a ticket with a QR code. It is a **marketplace** like BookMyShow: a platform admin adds cinema companies (partners), and then their staff manage cinemas, screens, showtimes and prices, and scan tickets at the door.
 
 ## Questions
 1. **What is booked?** **Decided: movie tickets** (seats for a showtime).
-2. **Who uses it?** **Decided 2026-12-14: a marketplace.** Cinema companies (partners) register in the app and a platform admin approves them (and each new cinema) before customers see their shows. Roles: customer, partner owner / manager / staff, platform admin. See `database.md`.
+2. **Who uses it?** **Decided 2026-12-14: a marketplace.** The platform admin adds cinema companies (partners), and approves each cinema an owner adds later (changed 2026-12-16: no public registration) before customers see their shows. Roles: customer, partner owner / manager / staff, platform admin. See `database.md`.
 3. **Platforms.** Proposed: a mobile app (iOS and Android) only. The partner side and the platform admin side are inside the same app, behind their roles.
 4. **Login.** Proposed: browse without logging in; log in at checkout with an email one-time code, Google or Apple.
 5. **Payments.** Proposed: full payment in the app, in test mode. **Decided 2026-12-15: Razorpay test mode.**
@@ -24,12 +24,12 @@ A movie ticket booking app for a portfolio, polished enough to show employers an
 | Live seat map with seat types (e.g. regular, premium) and prices | Offers, coupons, gift cards |
 | Hold seats for a limited time, pay, get a QR ticket | Splitting the payment with friends |
 | My tickets: upcoming, past, cancel before a cutoff (refund in test mode) | Real money |
-| Partner registration and approval by a platform admin | A separate web admin panel |
+| Cinema companies added by the platform admin | A separate web admin panel |
 | Partner side: cinemas, screens and seat layouts, showtimes, prices, staff, scan tickets, the day's sales | Real payouts to partners |
 | | Virtual waiting room for huge traffic ("You are #4,312 in line"); maybe a showcase add-on at the end |
 | Later: waitlist for sold-out shows (notify in order when a seat frees up) | |
 | Booking confirmation and reminder notifications | Email and SMS tickets |
-| Light and dark theme | |
+| A dark theme (changed 2026-12-16: dark only, like the references) | |
 
 ## Data
 The full design is in `database.md`. First sketch:

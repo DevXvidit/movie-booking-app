@@ -6,7 +6,7 @@ Postgres on Supabase, through Drizzle. Table and column names are snake_case (se
 
 ## 1. The model in one picture
 
-The app is a **marketplace**, like BookMyShow: cinema companies (**partners**) register, a platform admin approves them, and only then do their cinemas and shows appear to customers.
+The app is a **marketplace**, like BookMyShow. A platform admin adds cinema companies (**partners**), and only approved ones appear to customers.
 
 ```mermaid
 erDiagram
@@ -35,8 +35,8 @@ erDiagram
 | Role | Where it is stored | Can do |
 |---|---|---|
 | **Customer** | `users.platform_role = 'customer'` (everyone by default) | Browse, book, cancel, see their tickets |
-| **Partner owner** | `partner_members.role = 'owner'` | Everything for their own partner: cinemas, screens, showtimes, prices, staff, sales |
-| **Partner manager** | `partner_members.role = 'manager'` | Like the owner, except adding or removing staff |
+| **Partner owner** | `partner_members.role = 'owner'` | Everything for their own partner: cinemas, screens, showtimes, prices, staff, sales. Doesn't scan tickets |
+| **Partner manager** | `partner_members.role = 'manager'` | Screens, showtimes, prices, sales, and scanning tickets. Can't add cinemas or staff |
 | **Partner staff** | `partner_members.role = 'staff'` | Scan tickets at the door |
 | **Platform admin** | `users.platform_role = 'platform_admin'` | Approve, reject or suspend partners and cinemas; see everything |
 
@@ -44,10 +44,23 @@ One user can be a customer and a partner member at the same time: someone who wo
 
 ## 3. Cinema registration (onboarding flow)
 
-1. A logged-in user opens **"Register your cinema"** and fills in the company details and the first cinema. This creates a `partners` row (`status = pending`), a `cinemas` row (`status = pending`) and the user as `owner` in `partner_members`.
-2. A platform admin reviews the request and sets the partner to `approved` or `rejected` (with a reason).
-3. Once approved, the owner adds screens, seat layouts and showtimes. A new cinema added later also starts as `pending` and needs approval, so nobody can list a fake venue.
+1. Only a platform admin can add a company (changed 2026-12-16). They enter the company details, the owner's email and the first cinema. This creates the `partners` row (`approved`), a `cinemas` row (`active`), the owner in `partner_members`, and the owner's account if the email is new.
+2. A normal user sees nothing about cinemas in the app, and the API refuses them.
+3. The owner logs in with that email and adds screens, seat layouts and showtimes. A new cinema added later also starts as `pending` and needs approval, so nobody can list a fake venue.
 4. **Customers see a cinema only when** its partner is `approved` **and** the cinema is `active`. A platform admin can `suspend` a partner: their shows disappear from customers, but tickets already sold stay valid.
+
+Details of the rules:
+- A person can own only one company that isn't rejected.
+- The `pending` and `rejected` company statuses stay for companies that need a review first; the seed has one (Starlight Screens).
+- Approving a company also opens its pending cinemas; rejecting it rejects them. Rejecting or suspending needs a reason, which the owner can read. A suspension can be lifted; a rejection is final.
+- A cinema's time zone and currency come from its city's country (India: `Asia/Kolkata`, `INR`).
+- While a company isn't approved, its team can't change anything. Staff of a suspended company can still check in tickets.
+- The owner adds people by email. Someone without an account gets one, and logs in with that email.
+- Only the owner can change a person's role (manager or staff) or remove them. The owner can't be changed or removed. It takes effect on that person's next request, and tickets they checked in stay checked in.
+- A company can't have two cinemas with the same name in one city.
+- Shows can be added up to 60 days ahead. A show lasts the movie's runtime (150 minutes if unknown) plus 20 minutes of cleaning.
+- Check-in opens 3 hours before the show and closes when it ends. The booking must be `confirmed`.
+- A day's sales count confirmed bookings only, without the convenience fee.
 
 ## 4. Time zones
 
@@ -116,7 +129,7 @@ Better Auth also needs `sessions` (one row per logged-in phone, 30 days), `accou
 | `role` | enum `owner`, `manager`, `staff` | |
 | | | **unique (partner_id, user_id)** |
 
-**`cities`**: drives the city picker.
+**`cities`**: the cities a cinema can be in. The list is in `apps/api/src/db/cities.ts` and `npm run db:migrate` copies it into the table, so adding a city is one line there plus that command. Customers can pick any of them; the app marks the ones with an open cinema.
 | Column | Type | Notes |
 |---|---|---|
 | `name`, `state` | text | |
@@ -308,7 +321,7 @@ Rules checked in the service code, inside the same transaction: at most 10 seats
 
 ## 7. Seed data (step 1)
 `npm run db:seed` wipes every table and loads:
-- 2 cities: Mumbai and Ahmedabad.
+- All the cities in `db/cities.ts`. The demo cinemas are in Mumbai and Ahmedabad.
 - 6 users, all `@example.com`: a platform admin, the owners of the 3 partners, one staff member and a demo customer.
 - 3 partners: Silverline Cinemas and Lakeview Pictures (approved), Starlight Screens (pending, so the approval screen has something to show).
 - 3 active cinemas with 7 screens (104–220 seats each): regular rows at the front, premium at the back, a recliner row on the "Luxe" screens, aisles and row gaps. Plus 1 pending cinema.

@@ -64,11 +64,17 @@ Then build and run a development build:
 cd apps/mobile
 npx expo run:ios       # or: npx expo run:android
 ```
-The **Profile** tab shows whether the app can reach the API and the database.
+Login codes are not emailed yet. They are printed in the API log as `Login code for …`.
+
+### 4. Hosting the API
+`render.yaml` sets up the API on Render's free plan. In Render choose **New → Blueprint**, pick this repository and fill in the secrets it asks for. Then build the Android app with the live address:
+```bash
+cd apps/mobile
+EXPO_PUBLIC_API_URL=https://<your-service>.onrender.com npx expo run:android --variant release
+```
 
 ## Checks
 ```bash
 npm run typecheck
 npm run lint
-npm test
 ```

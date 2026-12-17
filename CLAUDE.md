@@ -7,7 +7,8 @@ Read these before writing any code. They are the source of truth for every sessi
 - @docs/standards.md: folder structure, naming, and coding rules
 - @docs/plan.md: the approved product flow, the 5-day schedule and what is out of scope
 - @docs/database.md: tables, roles, time zones and the rules the database enforces
-- @docs/design.md: look and feel, based on the reference screenshots in `ref/`
+- @docs/design.md: look and feel, based on the reference screenshots in `ui-ref/`
+- @docs/district-reference.md: the app we use as a model, screen by screen
 - @docs/progress.md: roadmap, decisions log, and where we are
 
 ## What this project is

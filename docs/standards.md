@@ -64,7 +64,9 @@ App rules:
 - Business rules that can be pure (seat prices, totals, hold timer, cancellation cutoff) are pure functions, so they are easy to test.
 - The server is the source of truth for anything two people can change at once (bookings, seats). The app may show optimistic updates, but the server decides.
 - Loading uses skeletons shaped like the content, not spinners. Every list handles its empty state and its error state.
-- Screens are opened with an `openScreen` helper that ignores a double tap, like the habit tracker.
+- Screens are opened with `openScreen` and closed with `closeScreen` (`lib/navigation.ts`), which ignore a double tap.
+- Anything that changes data on the server is a TanStack mutation. While one runs, `BusyGuard` (in the root layout) blocks every tap and the Android back button, and every `Button` is dimmed. A form that can be sent from the keyboard also returns early while its mutation is pending.
+- A request that gets no answer in 30 seconds fails, so the app can't stay blocked.
 
 ## 2. UI rules
 - Every screen is wrapped in `<Screen>`. Text uses `<AppText>`, never a raw `<Text>`.
@@ -96,5 +98,5 @@ App rules:
 ## 5. Definition of done
 - [ ] `npm run typecheck`, `npm run lint` and `npm test` pass from the root
 - [ ] Empty, loading and error states are handled
-- [ ] Works on iOS and Android, light and dark
+- [ ] Works on iOS and Android
 - [ ] `docs/progress.md` is updated

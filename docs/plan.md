@@ -6,7 +6,7 @@
 | Person | What they do |
 |---|---|
 | **Customer** | Browses movies, picks a show and seats, pays, gets a QR ticket, cancels |
-| **Partner owner** | Registers their cinema company, sets up screens and shows, invites staff, sees sales |
+| **Partner owner** | Runs the cinema company the admin added for them: sets up screens and shows, invites staff, sees sales |
 | **Partner manager** | Manages screens, shows and prices |
 | **Partner staff** | Scans tickets at the door |
 | **Platform admin** (us) | Approves or rejects cinema companies and cinemas, can suspend them |
@@ -15,31 +15,32 @@ Everyone uses the same mobile app. Partner and admin screens appear only for peo
 
 ## 2. The whole flow
 
-**Cinema registers → admin approves → cinema adds screens and shows → customer picks a show → holds seats (8 min) → pays → webhook confirms → QR ticket → staff scan it at the door.**
+**Admin adds the cinema company → owner logs in → cinema adds screens and shows → customer picks a show → holds seats (8 min) → pays → webhook confirms → QR ticket → staff scan it at the door.**
 
 ### Part 1: A cinema joins
-1. **Register.** The owner logs in with their email and taps **Register your cinema**. They enter the company (name, contact, GST number optional) and their first cinema (name, city, address). Both are saved as **pending**. The owner sees "Your request is under review". Customers see nothing yet.
-2. **Approval.** The platform admin opens **Pending requests** and approves the request (partner → `approved`, cinema → `active`) or rejects it with a reason the owner can read. A cinema added later is also `pending` until approved.
+1. **Add the company.** A cinema contacts us outside the app. The platform admin opens **Manage cinemas → Add a cinema company** and enters the company, the owner's email and the first cinema (name, city, address). It is approved at once. Normal users have no way to register a cinema.
+2. **Owner logs in.** The owner logs in with that email and sees their company under Profile. A cinema the owner adds later is `pending` until the admin approves it.
 3. **Screens.** The owner adds a screen ("Audi 1") from a **layout template**: rows, seats per row, a seat type for each row (regular, premium, recliner) and aisle positions. The server creates every seat.
-4. **Staff.** The owner invites people by email as **manager** or **staff**.
+4. **Team.** The owner adds people by email as **manager** or **staff**, and can change their role or remove them later (added 2026-12-16).
 5. **Showtimes.** A manager picks a **movie** (from the TMDB catalog, never typed in), a **screen**, a **date and time in the cinema's local time**, a **language** and a **format** (2D, 3D, IMAX, 4DX), and a **price for each seat type**. The server refuses a show that overlaps another on the same screen. Saving the show creates every seat for it as `available`. Customers can now see it.
 
 ### Part 2: A customer books
-6. **Browse (no login).** The Movies tab shows "Now showing" and "Coming soon". A movie's page has its poster, story, cast and trailer. **Book tickets** → pick a city and a date → see cinemas with their showtimes ("7:00 PM · Hindi · 2D").
-7. **Seats.** A live seat map: available, taken and selected seats, with prices by type. Up to **10 seats**. Seats others take turn grey right away.
-8. **Hold.** **Proceed** asks the customer to log in if needed, then holds the seats in **one transaction**. If two people tap the same seat at once, the first wins and the second sees "Seat just taken". An **8-minute timer** starts; when it runs out, the seats are free again.
-9. **Pay.** A summary shows seats, ticket price, convenience fee and total. The Razorpay sheet opens in test mode. The booking is **confirmed only when our server hears from Razorpay that the payment arrived**, never because the app says so. If the payment arrives after the hold ran out, the customer still gets the seats if they are free; otherwise the payment is refunded automatically.
-10. **Ticket.** The ticket shows the movie, cinema, screen, seats, time and **one QR code** for the whole booking. It's listed in **My Tickets** under Upcoming. A local reminder goes off 2 hours before the show.
-11. **Cancel.** Up to **2 hours before the show**, the customer can cancel. They get a refund (test mode), and the seats become available again.
+6. **First open** (changed 2026-12-16, modelled on the District app). A welcome screen offers login and **Skip**. Then everyone picks a **city**, logged in or not. The phone remembers both. The city can be changed any time from the top of every tab.
+7. **Browse (no login).** The **Movies** tab shows only movies that can be booked in the chosen city. **Upcoming** lists later releases by month, **Search** looks through both, **Tickets** holds bookings, and Profile opens from the top right. A city without cinemas says so and offers another city. A movie's page has its poster, story, cast and trailer. **Book tickets** → pick a date → see cinemas in that city with their showtimes ("7:00 PM · Hindi · 2D").
+8. **Seats.** A live seat map: available, taken and selected seats, with prices by type. Up to **10 seats**. Seats others take turn grey right away.
+9. **Hold.** **Proceed** asks the customer to log in if needed, then holds the seats in **one transaction**. If two people tap the same seat at once, the first wins and the second sees "Seat just taken". An **8-minute timer** starts; when it runs out, the seats are free again.
+10. **Pay.** A summary shows seats, ticket price, convenience fee and total. The Razorpay sheet opens in test mode. The booking is **confirmed only when our server hears from Razorpay that the payment arrived**, never because the app says so. If the payment arrives after the hold ran out, the customer still gets the seats if they are free; otherwise the payment is refunded automatically.
+11. **Ticket.** The ticket shows the movie, cinema, screen, seats, time and **one QR code** for the whole booking. It's listed in **My Tickets** under Upcoming. A local reminder goes off 2 hours before the show.
+12. **Cancel.** Up to **2 hours before the show**, the customer can cancel. They get a refund (test mode), and the seats become available again.
 
 ### Part 3: At the door
-12. **Check-in.** Staff open **Scan tickets** and scan the QR. The server checks that the ticket is real, belongs to a cinema of **this partner**, and hasn't been used. ✅ "Valid: 3 seats, F10–F12" or ❌ "Already used at 6:52 PM".
-13. **Sales.** The owner sees today's bookings, seats sold per show, and money earned after the platform's commission.
+13. **Check-in.** Staff open **Scan tickets** and scan the QR. The server checks that the ticket is real, belongs to a cinema of **this partner**, and hasn't been used. ✅ "Valid: 3 seats, F10–F12" or ❌ "Already used at 6:52 PM".
+14. **Sales.** The owner sees today's bookings, seats sold per show, and money earned after the platform's commission.
 
 ## 3. Decisions behind this plan
 | Topic | Decision |
 |---|---|
-| Business model | A marketplace: partners register and are approved |
+| Business model | A marketplace. Only the platform admin adds cinema companies; customers can't register one and don't see any cinema tools (changed 2026-12-16) |
 | Approval | Both the partner and every new cinema need a platform admin's approval |
 | Seat types | One fixed list for the whole platform: regular, premium, recliner |
 | Staff | Belong to the whole partner, not to single cinemas |
@@ -70,7 +71,7 @@ What I need from you, by day:
 These stay in the design so nothing has to be rebuilt; they are only not built now.
 - Google and Apple sign-in (Apple needs a paid developer account)
 - A drag-and-drop seat layout editor (templates are used instead)
-- Staff management screens beyond inviting, and sales charts
+- Sales charts
 - Push notifications for "booking confirmed" (the local reminder is built)
 - The full redesign from reference screenshots (a clean theme with light and dark is built)
 - Waitlist, Hindi, audit log, payouts, taxes
