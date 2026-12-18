@@ -42,5 +42,6 @@
 | Theatres: each cinema in the city with what it shows (as in District) | Later |
 | Cinema side: company, cinema, add screen, add show, team, scan, admin | After the customer screens |
 
-## To decide
-- App name, logo, icon and splash
+## Name and icon (decided 2026-12-18)
+- The app is called **FilmiSeat**. The name is set once in `app.json` (`expo.name`); the welcome and About screens read it from there, and the login email uses `APP_NAME` in the API.
+- The icon is a crimson cinema seat under a thin light arc (the screen), with a crimson glow on the near-black background, like the seat map. Android uses an adaptive icon (seat, background with the glow, and a white seat for themed icons); iOS uses `icon.png`. The splash shows the seat on the background colour.

@@ -1,6 +1,6 @@
 import type { Email } from '@/features/auth/brevo';
 
-export const APP_NAME = 'Movie Booking';
+export const APP_NAME = 'FilmiSeat';
 export const LOGIN_CODE_MINUTES = 5;
 
 export function loginCodeEmail(to: string, code: string): Email {

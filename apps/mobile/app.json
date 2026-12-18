@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Movie Booking",
+    "name": "FilmiSeat",
     "slug": "movie-booking-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,13 +8,12 @@
     "scheme": "moviebooking",
     "userInterfaceStyle": "dark",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.moviebooking.app"
     },
     "android": {
       "package": "com.moviebooking.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#120D10",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -28,7 +27,7 @@
         {
           "backgroundColor": "#120D10",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 200
         }
       ],
       "expo-image",

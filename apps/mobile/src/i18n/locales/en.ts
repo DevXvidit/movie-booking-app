@@ -449,8 +449,7 @@ export const en = {
   },
   about: {
     title: 'About this app',
-    appTitle: 'A demo project',
-    appMessage: 'This app is a portfolio project. Payments run in test mode, so no real money is taken and the tickets are not valid at real cinemas.',
+    appMessage: 'A portfolio project. Payments run in test mode, so no real money is taken and the tickets are not valid at real cinemas.',
     tmdbCredit: 'Movie data and images come from TMDB.',
     tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
   },

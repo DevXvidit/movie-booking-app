@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/ui/app-text';
@@ -12,7 +13,7 @@ export function AboutView() {
     <Screen>
       <ScreenHeader title={t('about.title')} />
       <Card>
-        <AppText variant="subheading">{t('about.appTitle')}</AppText>
+        <AppText variant="subheading">{Constants.expoConfig?.name}</AppText>
         <AppText color="textMuted">{t('about.appMessage')}</AppText>
       </Card>
       <Card>

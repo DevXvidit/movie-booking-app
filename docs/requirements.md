@@ -1,6 +1,6 @@
 # Requirements
 
-**Status: approved 2026-12-14 for building.** The proposed answers below are what we build. Questions 7 (languages), 8 (app name) and 9 (references) are still open; the roadmap says when each one is needed.
+**Status: approved 2026-12-14 for building.** The proposed answers below are what we build. Questions 7 (languages) and 9 (references) are still open; the roadmap says when each one is needed.
 
 ## Goal
 A movie ticket booking app for a portfolio, polished enough to show employers and clients. Customers browse movies, pick a cinema and showtime, choose seats on a live seat map, pay, and get a ticket with a QR code. It is a **marketplace** like BookMyShow: a platform admin adds cinema companies (partners), and then their staff manage cinemas, screens, showtimes and prices, and scan tickets at the door.
@@ -13,7 +13,7 @@ A movie ticket booking app for a portfolio, polished enough to show employers an
 5. **Payments.** Proposed: full payment in the app, in test mode. **Decided 2026-12-15: Razorpay test mode.**
 6. **Notifications.** Proposed: a push notification when the booking is confirmed, and a local reminder 2 hours before the show.
 7. **Languages.** Open: English only, or English + Hindi (or others)? Are movie titles and descriptions translated, or kept as TMDB gives them?
-8. **App name.** Open. Candidates are in the session notes; the chosen one goes in `design.md`.
+8. **App name.** **Decided 2026-12-18: FilmiSeat** (see `design.md`).
 9. **Reference screenshots** for `ref/`, like the habit tracker's.
 
 ## Likely scope (to confirm)

@@ -1,4 +1,4 @@
-# Movie Booking App
+# FilmiSeat
 
 A movie ticket booking app: browse movies, pick a cinema and showtime, choose seats on a live seat map, pay (test mode) and get a QR ticket. Cinema staff manage showtimes and scan tickets in the same app.
 

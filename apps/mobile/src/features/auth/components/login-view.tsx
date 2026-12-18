@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -54,6 +55,11 @@ export function LoginView({ isFirstOpen = false }: { isFirstOpen?: boolean }) {
       <PosterWall height={Math.round(height * (isTyping ? 0.16 : 0.46))} />
       <View style={styles.panel}>
         <View style={styles.intro}>
+          {isFirstOpen ? (
+            <AppText variant="label" color="accent" align="center">
+              {Constants.expoConfig?.name}
+            </AppText>
+          ) : null}
           <AppText variant="title" align="center" accessibilityRole="header">
             {isFirstOpen ? t('auth.welcome') : t('auth.logIn')}
           </AppText>
